@@ -120,3 +120,22 @@ In **Authentication → URL Configuration**:
 - The current policies are read-only for browser clients. Use narrowly scoped RLS policies or protected Supabase Edge Functions for future writes and privileged actions.
 - Never trust a client-provided `wedding_id`, `role` or `side` as proof of authorization.
 - Guest portal identities and per-guest data policies are not implemented yet.
+
+
+## 7. Guest account provisioning and unified sign-in
+
+The unified sign-in page is the root route: `/WeddingOS/`. Both Google OAuth and email/password authentication return there. WeddingOS checks `public.users` first; active administrators see the portal selector. If no administrator profile exists, it checks `public.guest_users`; active guests are redirected to `/WeddingOS/guests/`. Accounts with neither profile are denied.
+
+Apply `supabase/migrations/202612270002_guest_auth.sql` in the Supabase SQL Editor.
+
+To provision a guest:
+1. Create or invite the person under **Authentication → Users**.
+2. Copy the Auth user UUID and the wedding UUID.
+3. Run this SQL with the actual values:
+
+```sql
+insert into public.guest_users (id, wedding_id, email, full_name, side, is_active)
+values ('<AUTH_USER_UUID>', '<WEDDING_UUID>', '<GUEST_EMAIL>', '<GUEST_FULL_NAME>', 'both', true);
+```
+
+Use `bride`, `groom`, or `both` for `side`. Guest invitation workflows and linking profiles to individual guest records are a subsequent milestone. RLS allows guests to read only their own profile and wedding administrators to read guest profiles within their wedding.
