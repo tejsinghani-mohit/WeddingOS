@@ -21,9 +21,7 @@ function pretty(value: string) {
 
 export function AccessRequestPanel({ userId, email, fullName }: { userId: string; email: string; fullName: string }) {
   const [wedding, setWedding] = useState<WeddingInfo | null>(null);
-  const [adminRequests, setAdminRequests] = useState<RequestRow[]>([]);
   const [guestRequests, setGuestRequests] = useState<RequestRow[]>([]);
-  const [adminRole, setAdminRole] = useState("bride_admin");
   const [guestSide, setGuestSide] = useState("bride");
   const [name, setName] = useState(fullName);
   const [busy, setBusy] = useState(false);
@@ -31,29 +29,25 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   const [notice, setNotice] = useState("");
 
   async function refresh() {
-    const [{ data: weddingData, error: weddingError }, { data: adminData }, { data: guestData }] = await Promise.all([
+    const [{ data: weddingData, error: weddingError }, { data: guestData }] = await Promise.all([
       supabase.rpc("get_wedding_registration_info"),
-      supabase.from("admin_access_requests").select("id,email,full_name,requested_role,status,requested_at,review_note").eq("auth_user_id", userId).order("requested_at", { ascending: false }),
       supabase.from("guest_access_requests").select("id,email,full_name,requested_side,status,requested_at,review_note").eq("auth_user_id", userId).order("requested_at", { ascending: false }),
     ]);
     if (weddingError) setError(weddingError.message);
     const firstWedding = Array.isArray(weddingData) ? weddingData[0] : null;
     if (firstWedding) setWedding(firstWedding as WeddingInfo);
-    setAdminRequests((adminData ?? []) as RequestRow[]);
     setGuestRequests((guestData ?? []) as RequestRow[]);
   }
 
   useEffect(() => { void refresh(); }, [userId]);
 
-  async function submitRequest(kind: "admin" | "guest") {
+  async function submitRequest() {
     if (!wedding) { setError("Wedding workspace could not be found. Contact the super-admin."); return; }
     setBusy(true); setError(""); setNotice("");
-    const result = kind === "admin"
-      ? await supabase.rpc("request_admin_access", { target_wedding_id: wedding.id, requested_role: adminRole, applicant_name: name })
-      : await supabase.rpc("request_guest_access", { target_wedding_id: wedding.id, requested_side: guestSide, applicant_name: name });
+    const result = await supabase.rpc("request_guest_access", { target_wedding_id: wedding.id, requested_side: guestSide, applicant_name: name });
     if (result.error) setError(result.error.message);
     else {
-      setNotice(kind === "admin" ? "Administrator access request submitted. The super-admin must approve it." : "Guest access request submitted. The relevant family administrator must approve it.");
+      setNotice("Guest access request submitted. The relevant family administrator will review it.");
       await refresh();
     }
     setBusy(false);
@@ -66,30 +60,19 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
       <label className="mt-5 block text-sm font-medium">Your full name
         <input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2.5" style={{ borderColor: "var(--line)" }} />
       </label>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl p-4" style={{ background: "var(--paper)" }}>
-          <h3 className="font-semibold">Administrator access</h3>
-          <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For bride-side or groom-side organisers. Approval is handled by the super-admin.</p>
-          <select value={adminRole} onChange={(e) => setAdminRole(e.target.value)} className="mt-3 w-full rounded-lg border bg-white px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}>
-            <option value="bride_admin">Bride admin</option><option value="groom_admin">Groom admin</option>
-          </select>
-          <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest("admin")} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--ink)" }}>Request admin access</button>
-        </div>
+      <div className="mt-5 grid gap-4">
         <div className="rounded-xl p-4" style={{ background: "var(--paper)" }}>
           <h3 className="font-semibold">Guest access</h3>
           <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For invited family members and guests. Both-side requests go to the super-admin.</p>
           <select value={guestSide} onChange={(e) => setGuestSide(e.target.value)} className="mt-3 w-full rounded-lg border bg-white px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}>
             <option value="bride">Bride side</option><option value="groom">Groom side</option><option value="both">Both sides</option>
           </select>
-          <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest("guest")} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
+          <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest()} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
         </div>
       </div>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       <div className="mt-6 space-y-4">
-        <div><h3 className="text-sm font-semibold">Your administrator requests</h3>
-          {adminRequests.length === 0 ? <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>No administrator requests yet.</p> : adminRequests.map((r) => <div key={r.id} className="mt-2 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm" style={{ borderColor: "var(--line)" }}><span>{pretty(r.requested_role ?? "admin")}</span><span className="text-xs font-semibold capitalize">{r.status}</span></div>)}
-        </div>
         <div><h3 className="text-sm font-semibold">Your guest requests</h3>
           {guestRequests.length === 0 ? <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>No guest requests yet.</p> : guestRequests.map((r) => <div key={r.id} className="mt-2 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm" style={{ borderColor: "var(--line)" }}><span>{pretty(r.requested_side ?? "guest")}</span><span className="text-xs font-semibold capitalize">{r.status}</span></div>)}
         </div>
