@@ -56,7 +56,7 @@ export default function LoginPage() {
             <div className="text-xs tracking-widest" style={{ color: "var(--muted)" }}>ADMIN PORTAL</div>
           </div>
         </div>
-        <h1 className="text-2xl font-semibold">Welcome back</h1>
+        <h1 className="text-2xl font-semibold">Welcome</h1>
         <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
           Sign in to manage your family’s wedding workspace.
         </p>
