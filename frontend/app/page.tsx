@@ -45,6 +45,12 @@ export default function Dashboard() {
 
       if (!alive) return;
       setEmail(session.user.email ?? "");
+      const metadata = session.user.user_metadata ?? {};
+      const authDisplayName =
+        (typeof metadata.full_name === "string" && metadata.full_name) ||
+        (typeof metadata.name === "string" && metadata.name) ||
+        (typeof metadata.display_name === "string" && metadata.display_name) ||
+        "";
 
       const { data: profile, error: profileError } = await supabase
         .from("users")
@@ -56,12 +62,13 @@ export default function Dashboard() {
       if (profileError) {
         setLoadError(profileError.message);
       } else if (!profile) {
+        setFullName(authDisplayName);
         setProfileMissing(true);
       } else if (!profile.is_active) {
         setInactive(true);
       } else {
         const user = profile as Profile;
-        setFullName(user.full_name);
+        setFullName(user.full_name || authDisplayName);
         setRole(user.role.replaceAll("_", " "));
         if (user.wedding_id) {
           const { data: wedding, error: weddingError } = await supabase
@@ -110,7 +117,7 @@ export default function Dashboard() {
         <aside>
           <div className="mb-6 rounded-2xl border bg-white p-4">
             <div className="text-xs uppercase tracking-widest" style={{ color: "var(--muted)" }}>Signed in as</div>
-            <div className="mt-2 break-all text-sm font-semibold">{fullName || email}</div>
+            <div className="mt-2 break-all text-sm font-semibold">{fullName || "WeddingOS user"}</div>
             <div className="mt-1 text-xs capitalize" style={{ color: "var(--gold)" }}>{role}</div>
           </div>
           <nav className="space-y-2 text-sm">
