@@ -54,7 +54,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   }
 
   return (
-    <section className="mt-6 rounded-2xl border bg-white p-6" style={{ borderColor: "var(--line)" }}>
+    <section className="mt-6 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
       <h2 className="text-xl font-semibold">Request WeddingOS access</h2>
       <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{wedding ? wedding.name : "Loading wedding workspace…"} · Signed in as {email}</p>
       <label className="mt-5 block text-sm font-medium">Your full name
@@ -63,7 +63,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
       <div className="mt-5 grid gap-4">
         <div className="rounded-xl p-4" style={{ background: "var(--paper)" }}>
           <h3 className="font-semibold">Guest access</h3>
-          <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For invited family members and guests. Both-side requests go to the super-admin.</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For invited family members and guests. Choose the family side you are associated with.</p>
           <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Select guest family side">
             {(["bride", "groom"] as const).map((side) => {
               const selected = guestSide === side;
@@ -74,7 +74,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
                   role="radio"
                   aria-checked={selected}
                   onClick={() => setGuestSide(side)}
-                  className="rounded-xl border-2 p-4 text-left transition"
+                  className="rounded-xl border-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm"
                   style={{
                     borderColor: selected ? "var(--gold)" : "var(--line)",
                     background: selected ? "var(--soft)" : "white",
@@ -92,7 +92,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
               );
             })}
           </div>
-          <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest()} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
+          <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest()} className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
         </div>
       </div>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -139,7 +139,7 @@ export function ApprovalQueues({ weddingId, role, side }: { weddingId: string; r
 
   function RequestCard({ row, kind }: { row: RequestRow; kind: "admin" | "guest" }) {
     const label = kind === "admin" ? pretty(row.requested_role ?? "") : pretty(row.requested_side ?? "");
-    return <div key={row.id} className="rounded-xl border p-4" style={{ borderColor: "var(--line)" }}>
+    return <div key={row.id} className="rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><div className="font-semibold">{row.full_name}</div><div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{row.email}</div><div className="mt-2 text-xs font-medium">{label}</div></div>
         <div className="flex gap-2">
@@ -150,7 +150,7 @@ export function ApprovalQueues({ weddingId, role, side }: { weddingId: string; r
     </div>;
   }
 
-  return <section className="mt-7 rounded-2xl border bg-white p-6" style={{ borderColor: "var(--line)" }}>
+  return <section className="mt-7 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
     <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Access approvals</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Review access requests for your authorised scope.</p></div><button onClick={() => void refresh()} className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: "var(--line)" }}>Refresh</button></div>
     <label className="mt-4 block text-xs font-medium">Optional review note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason or instructions" className="mt-2 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }} /></label>
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
