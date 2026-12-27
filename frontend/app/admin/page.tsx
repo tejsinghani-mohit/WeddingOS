@@ -6,6 +6,7 @@ import { CalendarDays, Users, ClipboardCheck, ShieldCheck, Heart, LogOut, MapPin
 import { supabase } from "@/lib/supabase";
 import { ApprovalQueues } from "@/components/AccessRequests";
 import { PortalSwitcher } from "@/components/PortalSwitcher";
+import { InviteUsers } from "@/components/InviteUsers";
 
 type Profile = {
   id: string;
@@ -58,6 +59,7 @@ export default function Dashboard() {
   const [metrics, setMetrics] = useState<Metrics>({ guests: null, pendingGuests: null, admins: null });
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState("overview");
 
   useEffect(() => {
     let alive = true;
@@ -138,6 +140,19 @@ export default function Dashboard() {
       subscription.unsubscribe();
     };
   }, [router]);
+
+  useEffect(() => {
+    const ids = navigation.map((item) => item.href.slice(1));
+    const elements = ids.map((id) => document.getElementById(id)).filter((item): item is HTMLElement => Boolean(item));
+    if (!elements.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActiveSection(visible.target.id);
+    }, { rootMargin: "-18% 0px -62% 0px", threshold: [0, 0.15, 0.35, 0.6] });
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [loading]);
 
   async function signOut() {
     await supabase.auth.signOut();
