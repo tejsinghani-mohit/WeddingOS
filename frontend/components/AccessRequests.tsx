@@ -64,9 +64,34 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
         <div className="rounded-xl p-4" style={{ background: "var(--paper)" }}>
           <h3 className="font-semibold">Guest access</h3>
           <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For invited family members and guests. Both-side requests go to the super-admin.</p>
-          <select value={guestSide} onChange={(e) => setGuestSide(e.target.value)} className="mt-3 w-full rounded-lg border bg-white px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}>
-            <option value="bride">Bride side guest</option><option value="groom">Groom side guest</option>
-          </select>
+          <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Select guest family side">
+            {(["bride", "groom"] as const).map((side) => {
+              const selected = guestSide === side;
+              return (
+                <button
+                  key={side}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setGuestSide(side)}
+                  className="rounded-xl border-2 p-4 text-left transition"
+                  style={{
+                    borderColor: selected ? "var(--gold)" : "var(--line)",
+                    background: selected ? "var(--soft)" : "white",
+                    boxShadow: selected ? "0 0 0 1px var(--gold)" : "none",
+                  }}
+                >
+                  <span className="flex items-center justify-between">
+                    <span className="text-base font-semibold">{side === "bride" ? "Bride" : "Groom"}</span>
+                    <span className="grid h-5 w-5 place-items-center rounded-full border" style={{ borderColor: selected ? "var(--gold)" : "var(--line)", background: selected ? "var(--gold)" : "transparent", color: "white" }}>
+                      {selected ? "✓" : ""}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>{side === "bride" ? "Bride-side guest" : "Groom-side guest"}</span>
+                </button>
+              );
+            })}
+          </div>
           <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest()} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
         </div>
       </div>
