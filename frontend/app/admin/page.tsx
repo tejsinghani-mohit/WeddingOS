@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Users, ClipboardList, Wallet, MapPin, Heart, LogOut, AlertCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { ApprovalQueues } from "@/components/AccessRequests";
 
 type Profile = {
   id: string;
@@ -28,6 +29,9 @@ export default function Dashboard() {
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("Administrator");
   const [weddingName, setWeddingName] = useState("Wedding workspace");
+  const [weddingId, setWeddingId] = useState("");
+  const [adminRole, setAdminRole] = useState("");
+  const [adminSide, setAdminSide] = useState<string | null>(null);
   const [profileMissing, setProfileMissing] = useState(false);
   const [inactive, setInactive] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -61,16 +65,17 @@ export default function Dashboard() {
       if (!alive) return;
       if (profileError) {
         setLoadError(profileError.message);
-      } else if (!profile) {
-        setFullName(authDisplayName);
-        setProfileMissing(true);
-      } else if (!profile.is_active) {
-        setInactive(true);
+      } else if (!profile || !profile.is_active) {
+        router.replace("/");
+        return;
       } else {
         const user = profile as Profile;
         setFullName(user.full_name || authDisplayName);
         setRole(user.role.replaceAll("_", " "));
+        setAdminRole(user.role);
+        setAdminSide(user.side);
         if (user.wedding_id) {
+          setWeddingId(user.wedding_id);
           const { data: wedding, error: weddingError } = await supabase
             .from("weddings")
             .select("name")
@@ -138,13 +143,13 @@ export default function Dashboard() {
             <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>A calm command centre for a beautifully organised wedding.</p>
           </div>
 
-          {profileMissing && <div className="mb-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle size={18} className="shrink-0" /><p>Your sign-in is valid, but an administrator profile has not been provisioned yet. Ask the super-admin to add your account in Supabase.</p></div>}
-          {inactive && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">This administrator account is inactive. Please contact the super-admin.</div>}
           {loadError && <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Could not load your workspace: {loadError}. Check the Supabase project URL, schema migration and Row Level Security policies.</div>}
 
           <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(({ label, icon: Icon, note }) => <div key={label} className="rounded-2xl border bg-white p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm" style={{ color: "var(--muted)" }}>{label}</span><Icon size={18} style={{ color: "var(--gold)" }} /></div><div className="text-3xl font-semibold">—</div><div className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{note}</div></div>)}
           </div>
+
+          {weddingId && adminRole && <ApprovalQueues weddingId={weddingId} role={adminRole} side={adminSide} />}
 
           <div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
             <div className="rounded-2xl border bg-white p-6">
