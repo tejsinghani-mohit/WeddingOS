@@ -1,0 +1,3 @@
+@import "tailwindcss";
+:root{--ink:#29251f;--muted:#81796e;--paper:#faf8f4;--line:#e9e3d9;--gold:#a98245;--soft:#f1ece3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}a{color:inherit;text-decoration:none}
