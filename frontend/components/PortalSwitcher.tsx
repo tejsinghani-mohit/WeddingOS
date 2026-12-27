@@ -9,7 +9,8 @@ export function PortalSwitcher({ role, side, current }: { role: string; side: st
 
   function navigate(path: string) {
     setOpen(false);
-    window.location.assign(path);
+    const basePath = window.location.pathname.startsWith("/WeddingOS") ? "/WeddingOS" : "";
+    window.location.assign(`${basePath}${path}`);
   }
 
   return (
