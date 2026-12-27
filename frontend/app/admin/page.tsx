@@ -195,11 +195,14 @@ export default function Dashboard() {
             <div className="mt-1 text-xs capitalize" style={{ color: "var(--gold-dark)" }}>{role}</div>
           </div>
           <nav aria-label="Admin sections" className="grid grid-cols-2 gap-1.5 rounded-2xl border bg-white p-2 text-sm shadow-sm lg:grid-cols-1" style={{ borderColor: "var(--line)" }}>
-            {navigation.map(({ label, href, icon: Icon }, index) => (
-              <a key={href} href={href} className="flex items-center gap-2 rounded-xl px-3 py-3 transition hover:bg-stone-100 focus-visible:bg-stone-100" style={{ background: index === 0 ? "var(--soft)" : "transparent", color: index === 0 ? "var(--ink)" : "var(--muted)", fontWeight: index === 0 ? 600 : 500 }}>
-                <Icon size={16} />{label}
-              </a>
-            ))}
+            {navigation.map(({ label, href, icon: Icon }) => {
+              const selected = activeSection === href.slice(1);
+              return (
+                <a key={href} href={href} aria-current={selected ? "location" : undefined} onClick={() => setActiveSection(href.slice(1))} className="flex items-center gap-2 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-stone-100 focus-visible:bg-stone-100" style={{ background: selected ? "var(--soft)" : "transparent", color: selected ? "var(--ink)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
+                  <Icon size={16} />{label}
+                </a>
+              );
+            })}
           </nav>
           <div className="hidden rounded-2xl p-4 lg:block" style={{ background: "#eee7db" }}>
             <div className="text-sm font-semibold">Two families, one celebration</div>
@@ -231,6 +234,8 @@ export default function Dashboard() {
               <MetricCard label="Days to celebration" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
             </div>
           </section>
+
+          {weddingId && adminRole && <div className="mb-6"><InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} /></div>}
 
           {weddingId && adminRole && (
             <div id="approvals" className="scroll-mt-24">
