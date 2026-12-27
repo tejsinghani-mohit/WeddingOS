@@ -130,7 +130,7 @@ export default function HomePage() {
   if (view === "request" && userId) return (
     <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-3xl">
       <div className="flex items-center justify-between"><div className="flex items-center gap-3"><Heart style={{ color: "var(--gold)" }} /><span className="font-semibold">WeddingOS</span></div><button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button></div>
-      <div className="mt-12"><h1 className="text-3xl font-semibold">Your account is not yet approved</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Choose the type of access you need. Your request will be reviewed by the appropriate wedding administrator.</p>
+      <div className="mt-12"><h1 className="text-3xl font-semibold">Your account is not yet approved</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Choose which family side you belong to. The relevant wedding administrator will review your request.</p>
       <AccessRequestPanel userId={userId} email={email} fullName={fullName} /></div>
     </div></main>
   );
@@ -139,7 +139,7 @@ export default function HomePage() {
     <main className="grid min-h-screen place-items-center px-5 py-12">
       <div className="w-full max-w-md rounded-3xl border bg-white p-8 shadow-sm" style={{ borderColor: "var(--line)" }}>
         <div className="mb-8 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={22} /></div><div><div className="text-xl font-semibold">WeddingOS</div><div className="text-xs tracking-widest" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</div></div></div>
-        <h1 className="text-2xl font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to access your wedding workspace." : "Create an account, then request guest or administrator access."}</p>
+        <h1 className="text-2xl font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to access your wedding workspace." : "Create an account, then request Bride-side or Groom-side guest access."}</p>
         <button type="button" onClick={googleSignIn} disabled={busy !== null} className="mt-7 flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
           <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
         </button>
@@ -153,7 +153,7 @@ export default function HomePage() {
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
           <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
-        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-5 w-full text-center text-sm font-semibold" style={{ color: "var(--gold)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
+        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-5 w-full rounded-xl py-2 text-center text-sm font-semibold transition hover:bg-stone-50" style={{ color: "var(--gold)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
         <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
