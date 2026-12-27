@@ -1,17 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronDown, Eye } from "lucide-react";
 
 export function PortalSwitcher({ role, side, current }: { role: string; side: string | null; current: "admin" | "guest" }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const isSuper = role === "super_admin";
 
   function navigate(path: string) {
     setOpen(false);
-    router.push(path);
+    window.location.assign(path);
   }
 
   return (
