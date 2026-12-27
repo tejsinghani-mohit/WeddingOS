@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Users, ClipboardList, Wallet, MapPin, Heart, LogOut, AlertCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ApprovalQueues } from "@/components/AccessRequests";
+import { PortalSwitcher } from "@/components/PortalSwitcher";
 
 type Profile = {
   id: string;
@@ -32,6 +33,8 @@ export default function Dashboard() {
   const [weddingId, setWeddingId] = useState("");
   const [adminRole, setAdminRole] = useState("");
   const [adminSide, setAdminSide] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState<"super" | "side">("super");
+  const [previewSide, setPreviewSide] = useState<string | null>(null);
   const [profileMissing, setProfileMissing] = useState(false);
   const [inactive, setInactive] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -40,6 +43,10 @@ export default function Dashboard() {
   useEffect(() => {
     let alive = true;
 
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    const requestedSide = params.get("side");
+    if (requestedMode === "side" && (requestedSide === "bride" || requestedSide === "groom")) { setPreviewMode("side"); setPreviewSide(requestedSide); }
     async function loadWorkspace() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -114,7 +121,7 @@ export default function Dashboard() {
             <div className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart /></div>
             <div><div className="font-semibold">WeddingOS</div><div className="text-xs tracking-widest" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</div></div>
           </div>
-          <button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button>
+          <div className="flex flex-wrap items-center justify-end gap-3"><PortalSwitcher role={adminRole} side={adminSide} current="admin" /><button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button></div>
         </div>
       </header>
 
@@ -137,6 +144,7 @@ export default function Dashboard() {
         </aside>
 
         <section>
+          {adminRole === "super_admin" && previewMode === "side" && <div className="mb-5 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--soft)" }}>Previewing {previewSide === "bride" ? "Bride Admin" : "Groom Admin"} view. Your account retains Super Admin permissions.</div>}
           <div className="mb-7">
             <div className="mb-2 text-sm" style={{ color: "var(--gold)" }}>WEDDING PLANNER</div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Good morning{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
@@ -149,7 +157,7 @@ export default function Dashboard() {
             {cards.map(({ label, icon: Icon, note }) => <div key={label} className="rounded-2xl border bg-white p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm" style={{ color: "var(--muted)" }}>{label}</span><Icon size={18} style={{ color: "var(--gold)" }} /></div><div className="text-3xl font-semibold">—</div><div className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{note}</div></div>)}
           </div>
 
-          {weddingId && adminRole && <ApprovalQueues weddingId={weddingId} role={adminRole} side={adminSide} />}
+          {weddingId && adminRole && <ApprovalQueues weddingId={weddingId} role={adminRole === "super_admin" && previewMode === "side" ? `${previewSide}_admin` : adminRole} side={adminRole === "super_admin" && previewMode === "side" ? previewSide : adminSide} />}
 
           <div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
             <div className="rounded-2xl border bg-white p-6">
