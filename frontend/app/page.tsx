@@ -13,6 +13,8 @@ export default function HomePage() {
   const router = useRouter();
   const [view, setView] = useState<View>("checking");
   const [userId, setUserId] = useState("");
+  const [adminRole, setAdminRole] = useState("");
+  const [adminSide, setAdminSide] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,11 +31,13 @@ export default function HomePage() {
       (typeof metadata.display_name === "string" && metadata.display_name) || "";
 
     const { data: admin, error: adminError } = await supabase.from("users")
-      .select("full_name,role,is_active").eq("id", id).maybeSingle();
+      .select("full_name,role,side,is_active").eq("id", id).maybeSingle();
     if (adminError) { setView("error"); setError(adminError.message); return; }
     if (admin) {
       if (!admin.is_active) { setView("error"); setError("This administrator account is inactive. Contact the super-admin."); return; }
       setFullName(admin.full_name || authName);
+      setAdminRole(admin.role);
+      setAdminSide(admin.side ?? null);
       setView("admin");
       return;
     }
@@ -104,12 +108,20 @@ export default function HomePage() {
 
   if (view === "admin") return (
     <main className="grid min-h-screen place-items-center px-5 py-12">
-      <div className="w-full max-w-2xl">
-        <div className="mb-10 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={26} /></div><h1 className="text-3xl font-semibold">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Choose your workspace.</p></div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <button onClick={() => router.push("/admin/")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md" style={{ borderColor: "var(--line)" }}><ShieldCheck size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Admin portal</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage your wedding responsibilities and access approvals.</p><span className="mt-5 inline-block text-sm font-semibold">Open admin portal →</span></button>
-          <button onClick={() => router.push("/guests/")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md" style={{ borderColor: "var(--line)" }}><Users size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Guest portal</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Preview the guest experience.</p><span className="mt-5 inline-block text-sm font-semibold">Open guest portal →</span></button>
-        </div>
+      <div className="w-full max-w-3xl">
+        <div className="mb-10 text-center"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={26} /></div><h1 className="text-3xl font-semibold">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Choose the workspace you want to open.</p></div>
+        {adminRole === "super_admin" ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button onClick={() => router.push("/admin/?mode=super")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md sm:col-span-2" style={{ borderColor: "var(--line)" }}><ShieldCheck size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Super Admin view</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage the complete wedding workspace, both family sides and administrator approvals.</p><span className="mt-5 inline-block text-sm font-semibold">Open Super Admin view →</span></button>
+            <div className="rounded-2xl border bg-white p-6" style={{ borderColor: "var(--line)" }}><ShieldCheck size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Bride / Groom Admin view</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Preview the admin workspace for either family side.</p><div className="mt-5 flex gap-2"><button onClick={() => router.push("/admin/?mode=side&side=bride")} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}>Bride Admin</button><button onClick={() => router.push("/admin/?mode=side&side=groom")} className="rounded-lg border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--line)" }}>Groom Admin</button></div></div>
+            <button onClick={() => router.push("/guests/")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md" style={{ borderColor: "var(--line)" }}><Users size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Guest view</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Preview the guest-facing experience.</p><span className="mt-5 inline-block text-sm font-semibold">Open Guest view →</span></button>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button onClick={() => router.push("/admin/")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md" style={{ borderColor: "var(--line)" }}><ShieldCheck size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Admin view</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage your family-side wedding responsibilities.</p><span className="mt-5 inline-block text-sm font-semibold">Open admin view →</span></button>
+            <button onClick={() => router.push("/guests/")} className="rounded-2xl border bg-white p-6 text-left transition hover:shadow-md" style={{ borderColor: "var(--line)" }}><Users size={25} style={{ color: "var(--gold)" }} /><h2 className="mt-4 text-lg font-semibold">Guest view</h2><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Preview the guest experience.</p><span className="mt-5 inline-block text-sm font-semibold">Open guest view →</span></button>
+          </div>
+        )}
         <div className="mt-6 text-center"><button onClick={signOut} className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button></div>
       </div>
     </main>
