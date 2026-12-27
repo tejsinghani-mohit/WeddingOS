@@ -65,7 +65,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
           <h3 className="font-semibold">Guest access</h3>
           <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>For invited family members and guests. Both-side requests go to the super-admin.</p>
           <select value={guestSide} onChange={(e) => setGuestSide(e.target.value)} className="mt-3 w-full rounded-lg border bg-white px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}>
-            <option value="bride">Bride side</option><option value="groom">Groom side</option><option value="both">Both sides</option>
+            <option value="bride">Bride side guest</option><option value="groom">Groom side guest</option>
           </select>
           <button disabled={busy || !wedding || !name.trim()} onClick={() => void submitRequest()} className="mt-3 w-full rounded-lg px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>Request guest access</button>
         </div>
