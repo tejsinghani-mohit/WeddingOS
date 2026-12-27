@@ -1,29 +1,37 @@
-# Sprint 1 status — Supabase edition
+# Sprint 1 status — Supabase-only foundation
 
-## Foundation implemented
-- [x] Next.js admin shell retained.
-- [x] Supabase Auth email/password sign-in and sign-out in frontend.
-- [x] Browser sends Supabase access token to FastAPI as a Bearer token.
-- [x] FastAPI verifies JWT signatures through Supabase JWKS and checks issuer, audience and required claims.
-- [x] Local password storage and custom JWT session removed.
-- [x] PostgreSQL configuration switched to Supabase connection string.
-- [x] `users.id` represents the corresponding Supabase Auth user UUID.
-- [x] Added `wedding_id` to user profile and initial own-profile RLS policy for Supabase Data API reads.
-- [x] Local PostgreSQL and MinIO containers removed from Docker Compose.
-- [x] Supabase setup and admin-provisioning instructions added.
+## Implemented in this architecture conversion
 
-## Required before production
-- [ ] Create Supabase project and configure deployment environment.
-- [ ] Apply Alembic migration against the actual Supabase project.
-- [ ] Invite super-admin and provision profile; then provision bride/groom admins.
-- [ ] Implement and test wedding-scoped and side-scoped authorization for every business-data API endpoint.
-- [ ] Add invite-only admin provisioning API.
-- [ ] Add CSRF/rate limiting, audit logging and security review.
-- [ ] Configure production HTTPS, Auth redirect URLs and encrypted backups.
-- [ ] Run Docker build and end-to-end smoke tests in target hosting environment.
+- [x] Removed the FastAPI application and Alembic backend.
+- [x] Removed Docker Compose and the frontend Docker image workflow.
+- [x] Configured Next.js static export for GitHub Pages at `/WeddingOS`.
+- [x] Removed the dashboard's FastAPI profile request.
+- [x] Load administrator profile and wedding workspace directly through Supabase.
+- [x] Added an initial Supabase SQL migration for weddings, users and read-only RLS policies.
+- [x] Added GitHub Actions static build CI and Pages deployment workflow.
+- [x] Reduced frontend configuration to browser-safe Supabase URL and publishable key.
 
-## Known limitations
-- Dashboard metrics remain placeholders.
-- FastAPI's privileged database connection bypasses RLS; authorization must be enforced in backend code until scoped database-role/claim propagation is added.
-- Supabase Storage buckets/policies and Realtime are not wired yet.
-- Guest/family/event CRUD, invitations, RSVP and accommodation workflows are not implemented yet.
+## Setup still required
+
+- [ ] Create the Supabase project and apply the SQL migration.
+- [ ] Invite the first administrator and provision the wedding/user records.
+- [ ] Add the two Supabase values as GitHub Actions repository variables.
+- [ ] Enable GitHub Pages with GitHub Actions as the source.
+- [ ] Configure Supabase Auth Site URL and allowed redirect URLs.
+- [ ] Run the first GitHub Pages deployment and verify sign-in against the live Supabase project.
+
+## Remaining product work
+
+- [ ] Guest/family management and CSV import.
+- [ ] Guest portal identities and guest-scoped RLS.
+- [ ] Invitations and per-member RSVP.
+- [ ] Events, schedules, venues and maps.
+- [ ] Accommodation, room allocations and transport.
+- [ ] Announcements, WhatsApp notifications and admin-to-guest support chat.
+- [ ] Vendors, bookings, budget and expenses.
+- [ ] Check-in, audit logs, reporting and backup/restore drills.
+- [ ] End-to-end authorization and security tests.
+
+## Security boundary
+
+RLS is enabled on the foundation tables. Browser access is read-only; no direct browser-side write grants are provided. Any future privileged write must be enforced with explicit RLS policies or a narrowly scoped Supabase Edge Function. Never place a Supabase secret/service-role key or database password in frontend variables.

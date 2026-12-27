@@ -1,18 +1,12 @@
 name: WeddingOS CI
+
 on:
   push:
     branches: [main, "feature/**"]
   pull_request:
     branches: [main]
+
 jobs:
-  backend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -r backend/requirements.txt
-      - run: python -m compileall -q backend/app backend/alembic
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -21,10 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22', cache: 'npm', cache-dependency-path: frontend/package.json }
+        with:
+          node-version: "22"
       - run: npm install
+      - run: npm run typecheck
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
-          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000

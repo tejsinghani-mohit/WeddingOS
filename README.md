@@ -1,41 +1,44 @@
-# WeddingOS — Sprint 1 Foundation (Supabase edition)
+# WeddingOS
 
-WeddingOS is the wedding-management workspace for the 23–24 May 2027 wedding in Coimbatore, Tamil Nadu. Next.js and FastAPI run in your Docker environment; Supabase provides managed PostgreSQL and Auth.
+WeddingOS is a wedding-management workspace for the 23–24 May 2027 wedding in Coimbatore, Tamil Nadu.
 
 ## Architecture
-- Frontend: Next.js 15 + TypeScript.
-- API: FastAPI, SQLAlchemy 2 and Alembic.
-- Database: Supabase-managed PostgreSQL.
-- Authentication: Supabase Auth; FastAPI validates access JWTs using the project's JWKS endpoint.
-- Deployment: Docker Compose for frontend and API. Redis and MinIO are omitted; Supabase Storage can be introduced with document/photo workflows.
 
-## Setup
+- **Frontend:** Next.js 15, TypeScript, Tailwind CSS; statically exported to GitHub Pages.
+- **Backend:** Supabase PostgreSQL, Auth, Storage and Realtime.
+- **Authorization:** PostgreSQL Row Level Security (RLS).
+- **Privileged workflows:** Supabase Edge Functions when server-side secrets or trusted operations are required.
+- **CI/CD:** GitHub Actions builds and deploys the static site.
+
+There is no always-on application server, FastAPI service, Docker host or Redis dependency.
+
+## Local development
+
 1. Create a Supabase project and follow [supabase/SETUP.md](supabase/SETUP.md).
-2. Copy `.env.example` to `.env`; configure the project URL, publishable key and PostgreSQL connection string. Keep `.env` private.
-3. Apply the migration:
+2. Copy `.env.example` to `frontend/.env.local` and fill in the Supabase Project URL and publishable key.
+3. Run:
+
    ```bash
-   docker compose build
-   docker compose run --rm api alembic upgrade head
-   ```
-4. Invite the initial admin in Supabase Auth and create the matching `public.users` profile using the SQL in [supabase/SETUP.md](supabase/SETUP.md).
-5. Start the application:
-   ```bash
-   docker compose up --build -d
+   cd frontend
+   npm install
+   npm run dev
    ```
 
-Open http://localhost:3000 for the admin portal and http://localhost:8000/docs for API docs.
+4. Open `http://localhost:3000/WeddingOS/`.
 
-## Included in Sprint 1
-- Next.js admin dashboard shell and Supabase email/password sign-in.
-- FastAPI health endpoints and authenticated current-user endpoint.
-- Supabase JWKS signature, issuer, audience and expiry validation.
-- PostgreSQL `weddings` and `users` foundation models and Alembic migration.
-- Super-admin, bride-admin and groom-admin roles plus side-access helper.
-- Initial `users` RLS policy for own-profile reads through the Supabase Data API.
-- Docker Compose, environment template and GitHub Actions CI starter.
+## Deploy
 
-## Security boundary
-FastAPI uses a server-side PostgreSQL connection. A privileged `postgres` connection bypasses PostgreSQL RLS, so API handlers must enforce wedding, role and family-side authorization on every business-data query. The current API only exposes health checks and the authenticated profile endpoint; business modules and authorization tests remain to be built. See [supabase/SETUP.md](supabase/SETUP.md).
+Configure the two GitHub Actions repository variables and enable GitHub Pages with **GitHub Actions** as the source. See [supabase/SETUP.md](supabase/SETUP.md).
 
-## Not production-ready
-Guest/family CRUD, event management, invitations/RSVP, guest access, room allocations, announcements, storage policies, audit logs, CSRF/rate limits, backup/restore drills and end-to-end deployment tests remain future work. Configure Supabase Auth redirect URLs and production HTTPS before inviting users to the live system.
+## Current foundation
+
+- Supabase email/password authentication.
+- Admin dashboard shell.
+- Profile and wedding workspace loaded directly from Supabase.
+- Initial wedding and administrator schema with read-only RLS policies.
+- Static export configured for the repository's GitHub Pages path.
+- GitHub Actions CI and Pages deployment workflows.
+
+## Not production-ready yet
+
+Guest/family CRUD, guest login and per-guest RLS, invitations/RSVP, event management, accommodation, notifications/WhatsApp, vendor and budget workflows, support chat, audit logs, storage policies, backup/restore drills and end-to-end testing remain to be implemented. Dashboard KPI cards are still placeholders.

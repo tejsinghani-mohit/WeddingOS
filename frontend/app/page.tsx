@@ -1,7 +1,167 @@
 "use client";
-import {useEffect,useState} from "react";
-import {useRouter} from "next/navigation";
-import {CalendarDays,Users,ClipboardList,Wallet,MapPin,Heart,LogOut} from "lucide-react";
-import {supabase} from "@/lib/supabase";
-const cards=[{label:"Guest households",icon:Users,note:"Import family guest lists"},{label:"Events",icon:CalendarDays,note:"Ceremonies and celebrations"},{label:"Planning tasks",icon:ClipboardList,note:"Owners and progress"},{label:"Budget tracked",icon:Wallet,note:"Expenses and vendor payments"}];
-export default function Dashboard(){const router=useRouter();const [email,setEmail]=useState("");const [role,setRole]=useState("Administrator");const [loading,setLoading]=useState(true);useEffect(()=>{supabase.auth.getSession().then(async({data})=>{if(!data.session){router.replace("/login");return;}setEmail(data.session.user.email??"");try{const r=await fetch((process.env.NEXT_PUBLIC_API_BASE_URL??"http://localhost:8000")+"/api/v1/auth/me",{headers:{Authorization:"Bearer "+data.session.access_token}});if(r.ok){const u=await r.json();setRole(u.role.replaceAll("_"," "));}}finally{setLoading(false);}});},[router]);async function signOut(){await supabase.auth.signOut();router.replace("/login");}if(loading)return <main className="grid min-h-screen place-items-center">Loading WeddingOS…</main>;return <main className="min-h-screen"><header className="border-b bg-white" style={{borderColor:"var(--line)"}}><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl" style={{background:"var(--soft)",color:"var(--gold)"}}><Heart/></div><div><div className="font-semibold">WeddingOS</div><div className="text-xs tracking-widest" style={{color:"var(--muted)"}}>WEDDING COMMAND CENTRE</div></div></div><button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15}/> Sign out</button></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[230px_1fr]"><aside><div className="mb-6 rounded-2xl border bg-white p-4"><div className="text-xs uppercase tracking-widest" style={{color:"var(--muted)"}}>Signed in as</div><div className="mt-2 break-all text-sm font-semibold">{email}</div><div className="mt-1 text-xs capitalize" style={{color:"var(--gold)"}}>{role}</div></div><nav className="space-y-2 text-sm">{["Overview","Guest management","Events & schedule","Accommodation","Vendors & budget","Announcements","Settings"].map((x,i)=><div key={x} className="rounded-xl px-3 py-3" style={{background:i===0?"var(--soft)":"transparent",fontWeight:i===0?600:400,color:i===0?"var(--ink)":"var(--muted)"}}>{x}</div>)}</nav><div className="mt-8 rounded-2xl p-4" style={{background:"#eee7db"}}><div className="text-sm font-semibold">Two families, one celebration</div><p className="mt-2 text-xs leading-5" style={{color:"var(--muted)"}}>Each side will manage its own guests and responsibilities.</p></div></aside><section><div className="mb-7"><div className="mb-2 text-sm" style={{color:"var(--gold)"}}>WEDDING PLANNER</div><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Good morning, planner.</h1><p className="mt-2 text-sm" style={{color:"var(--muted)"}}>A calm command centre for a beautifully organised wedding.</p></div><div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({label,icon:Icon,note})=><div key={label} className="rounded-2xl border bg-white p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm" style={{color:"var(--muted)"}}>{label}</span><Icon size={18} style={{color:"var(--gold)"}}/></div><div className="text-3xl font-semibold">—</div><div className="mt-2 text-xs" style={{color:"var(--muted)"}}>{note}</div></div>)}</div><div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]"><div className="rounded-2xl border bg-white p-6"><h2 className="text-lg font-semibold">Your first planning steps</h2><div className="mt-5 space-y-3">{["Create the wedding workspace","Invite bride-side and groom-side admins","Import the first guest lists","Add ceremonies and venues"].map((x,i)=><div key={x} className="flex items-center gap-3 rounded-xl p-3" style={{background:"var(--paper)"}}><span className="grid h-7 w-7 place-items-center rounded-full border text-xs">{i+1}</span><span className="text-sm">{x}</span></div>)}</div></div><div className="rounded-2xl p-6 text-white" style={{background:"#38332d"}}><div className="text-sm" style={{color:"#d7c7ac"}}>THE BIG DAYS</div><div className="mt-3 text-3xl font-semibold">23–24 May 2027</div><p className="mt-2 text-sm" style={{color:"#d7d0c6"}}>Coimbatore, Tamil Nadu</p><div className="my-6 h-px" style={{background:"#625b52"}}/><div className="flex items-center gap-3"><CalendarDays size={20}/> Wedding celebrations</div><div className="mt-5 flex items-center gap-2 text-xs"><MapPin size={14}/> Venue details to be added</div></div></div><div className="mt-6 rounded-2xl border bg-white p-5"><div className="flex items-center gap-2 text-sm font-semibold"><Heart size={17} style={{color:"var(--gold)"}}/> Foundation workspace connected</div><p className="mt-2 text-sm" style={{color:"var(--muted)"}}>Dashboard figures are placeholders until the guest, event and finance modules are implemented.</p></div></section></div></main>;}
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, Users, ClipboardList, Wallet, MapPin, Heart, LogOut, AlertCircle } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+
+type Profile = {
+  id: string;
+  email: string;
+  full_name: string;
+  wedding_id: string | null;
+  role: string;
+  side: string | null;
+  is_active: boolean;
+};
+
+const cards = [
+  { label: "Guest households", icon: Users, note: "Import family guest lists" },
+  { label: "Events", icon: CalendarDays, note: "Ceremonies and celebrations" },
+  { label: "Planning tasks", icon: ClipboardList, note: "Owners and progress" },
+  { label: "Budget tracked", icon: Wallet, note: "Expenses and vendor payments" },
+];
+
+export default function Dashboard() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState("Administrator");
+  const [weddingName, setWeddingName] = useState("Wedding workspace");
+  const [profileMissing, setProfileMissing] = useState(false);
+  const [inactive, setInactive] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+
+    async function loadWorkspace() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.replace("/login");
+        return;
+      }
+
+      if (!alive) return;
+      setEmail(session.user.email ?? "");
+
+      const { data: profile, error: profileError } = await supabase
+        .from("users")
+        .select("id,email,full_name,wedding_id,role,side,is_active")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (!alive) return;
+      if (profileError) {
+        setLoadError(profileError.message);
+      } else if (!profile) {
+        setProfileMissing(true);
+      } else if (!profile.is_active) {
+        setInactive(true);
+      } else {
+        const user = profile as Profile;
+        setFullName(user.full_name);
+        setRole(user.role.replaceAll("_", " "));
+        if (user.wedding_id) {
+          const { data: wedding, error: weddingError } = await supabase
+            .from("weddings")
+            .select("name")
+            .eq("id", user.wedding_id)
+            .maybeSingle();
+          if (weddingError) setLoadError(weddingError.message);
+          if (wedding?.name) setWeddingName(wedding.name);
+        }
+      }
+      setLoading(false);
+    }
+
+    void loadWorkspace();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) router.replace("/login");
+    });
+
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    router.replace("/login");
+  }
+
+  if (loading) return <main className="grid min-h-screen place-items-center">Loading WeddingOS…</main>;
+
+  return (
+    <main className="min-h-screen">
+      <header className="border-b bg-white" style={{ borderColor: "var(--line)" }}>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart /></div>
+            <div><div className="font-semibold">WeddingOS</div><div className="text-xs tracking-widest" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</div></div>
+          </div>
+          <button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[230px_1fr]">
+        <aside>
+          <div className="mb-6 rounded-2xl border bg-white p-4">
+            <div className="text-xs uppercase tracking-widest" style={{ color: "var(--muted)" }}>Signed in as</div>
+            <div className="mt-2 break-all text-sm font-semibold">{fullName || email}</div>
+            <div className="mt-1 text-xs capitalize" style={{ color: "var(--gold)" }}>{role}</div>
+          </div>
+          <nav className="space-y-2 text-sm">
+            {["Overview", "Guest management", "Events & schedule", "Accommodation", "Vendors & budget", "Announcements", "Settings"].map((item, index) => (
+              <div key={item} className="rounded-xl px-3 py-3" style={{ background: index === 0 ? "var(--soft)" : "transparent", fontWeight: index === 0 ? 600 : 400, color: index === 0 ? "var(--ink)" : "var(--muted)" }}>{item}</div>
+            ))}
+          </nav>
+          <div className="mt-8 rounded-2xl p-4" style={{ background: "#eee7db" }}>
+            <div className="text-sm font-semibold">Two families, one celebration</div>
+            <p className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>Each side will manage its own guests and responsibilities.</p>
+          </div>
+        </aside>
+
+        <section>
+          <div className="mb-7">
+            <div className="mb-2 text-sm" style={{ color: "var(--gold)" }}>WEDDING PLANNER</div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Good morning{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>A calm command centre for a beautifully organised wedding.</p>
+          </div>
+
+          {profileMissing && <div className="mb-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle size={18} className="shrink-0" /><p>Your sign-in is valid, but an administrator profile has not been provisioned yet. Ask the super-admin to add your account in Supabase.</p></div>}
+          {inactive && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">This administrator account is inactive. Please contact the super-admin.</div>}
+          {loadError && <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Could not load your workspace: {loadError}. Check the Supabase project URL, schema migration and Row Level Security policies.</div>}
+
+          <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {cards.map(({ label, icon: Icon, note }) => <div key={label} className="rounded-2xl border bg-white p-5"><div className="mb-5 flex items-center justify-between"><span className="text-sm" style={{ color: "var(--muted)" }}>{label}</span><Icon size={18} style={{ color: "var(--gold)" }} /></div><div className="text-3xl font-semibold">—</div><div className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{note}</div></div>)}
+          </div>
+
+          <div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
+            <div className="rounded-2xl border bg-white p-6">
+              <h2 className="text-lg font-semibold">Your first planning steps</h2>
+              <div className="mt-5 space-y-3">
+                {["Create the wedding workspace", "Invite bride-side and groom-side admins", "Import the first guest lists", "Add ceremonies and venues"].map((item, index) => <div key={item} className="flex items-center gap-3 rounded-xl p-3" style={{ background: "var(--paper)" }}><span className="grid h-7 w-7 place-items-center rounded-full border text-xs">{index + 1}</span><span className="text-sm">{item}</span></div>)}
+              </div>
+            </div>
+            <div className="rounded-2xl p-6 text-white" style={{ background: "#38332d" }}>
+              <div className="text-sm" style={{ color: "#d7c7ac" }}>THE BIG DAYS</div>
+              <div className="mt-3 text-3xl font-semibold">23–24 May 2027</div>
+              <p className="mt-2 text-sm" style={{ color: "#d7d0c6" }}>Coimbatore, Tamil Nadu</p>
+              <div className="my-6 h-px" style={{ background: "#625b52" }} />
+              <div className="flex items-center gap-3"><CalendarDays size={20} /> Wedding celebrations</div>
+              <div className="mt-5 flex items-center gap-2 text-xs"><MapPin size={14} /> Venue details to be added</div>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-2xl border bg-white p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold"><Heart size={17} style={{ color: "var(--gold)" }} /> {weddingName} connected</div>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Your profile and wedding workspace are loaded directly from Supabase. Dashboard figures remain placeholders until the planning modules are implemented.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
