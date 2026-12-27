@@ -8,7 +8,7 @@ WeddingOS uses GitHub Pages for the static Next.js frontend and Supabase for the
 2. Choose a strong database password and keep it in your password manager. The frontend does not need this password.
 3. In **Project Settings → API**, copy the Project URL and the publishable key.
 4. In **Authentication → Providers**, enable Email.
-5. Keep administrator access invitation-only. Disable public sign-ups after provisioning the initial administrators.
+5. Enable email sign-ups because guests and prospective side administrators create their own accounts before requesting access. Require email confirmation where practical. A newly registered account receives no wedding data or portal access until an authorised administrator approves its request.
 
 ## 2. Configure local development
 
@@ -148,6 +148,8 @@ Apply the access workflow migration after the initial schema and guest-auth migr
 1. `202612270001_initial_schema.sql`
 2. `202612270002_guest_auth.sql`
 3. `202612270003_access_approval_workflow.sql`
+4. `202612270004_registration_discovery.sql`
+5. `202612270005_scope_access_policies.sql`
 
 The third migration creates:
 
@@ -181,3 +183,23 @@ The frontend calls these using Supabase `rpc()`:
 Use `approved` or `rejected` for `decision`. The database obtains the actor identity from the authenticated Supabase session; never send an actor ID or role from the browser as proof of authorization.
 
 The frontend approval screens and end-to-end role routing are the next implementation step. Do not treat a pending request as portal access. Continue to protect every feature table with RLS.
+
+
+### Registration and approval screens
+
+The root sign-in page now supports Google sign-in, email/password sign-in, and email/password account creation. After authentication, accounts without an active administrator or guest profile are shown the access-request screen.
+
+The screen uses `get_wedding_registration_info()` to discover the wedding workspace ID without exposing private guest or planning data. It submits requests through the protected RPC functions documented above and displays the signed-in user's request history.
+
+The admin dashboard includes an approval queue:
+- Super-admins see and review bride-admin, groom-admin, bride guest, groom guest, and both-side guest requests.
+- Bride admins see and review bride-side guest requests only.
+- Groom admins see and review groom-side guest requests only.
+- Requests for both sides are reserved for super-admin review.
+
+Migration `202612270005_scope_access_policies.sql` tightens row-level visibility to match these rules. Apply it after all preceding migrations. Approval buttons call the protected database functions; the database validates the caller's role again, so hiding a button is not the security boundary.
+
+After approval:
+- Approved bride/groom administrators are inserted into `public.users` and will see the admin portal on their next access check.
+- Approved guests are inserted into `public.guest_users` and receive one or two `guest_side_memberships` rows according to the approved side(s). They are routed to the guest portal.
+- Rejected requests remain visible to their requester with their status. A requester may submit a new request later.
