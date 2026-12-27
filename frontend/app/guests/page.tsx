@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, LogOut, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { PortalSwitcher } from "@/components/PortalSwitcher";
 
 export default function GuestsPage() {
   const router = useRouter();
@@ -11,6 +12,8 @@ export default function GuestsPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [adminPreview, setAdminPreview] = useState(false);
+  const [accountRole, setAccountRole] = useState("guest");
+  const [accountSide, setAccountSide] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -25,7 +28,7 @@ export default function GuestsPage() {
       // separate guest_users record. This does not change guest data access.
       const { data: admin, error: adminError } = await supabase
         .from("users")
-        .select("full_name,is_active")
+        .select("full_name,is_active,role,side")
         .eq("id", session.user.id)
         .maybeSingle();
 
@@ -36,6 +39,8 @@ export default function GuestsPage() {
         return;
       }
       if (admin?.is_active) {
+        setAccountRole(admin.role);
+        setAccountSide(admin.side ?? null);
         setName(admin.full_name || session.user.user_metadata?.name || "Administrator");
         setAdminPreview(true);
         setLoading(false);
@@ -67,9 +72,9 @@ export default function GuestsPage() {
 
   return (
     <main className="min-h-screen px-5 py-8">
-      <header className="mx-auto flex max-w-4xl items-center justify-between">
+      <header className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><Heart style={{ color: "var(--gold)" }} /><span className="font-semibold">WeddingOS</span></div>
-        <button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button>
+        <div className="flex flex-wrap items-center gap-3">{adminPreview && <PortalSwitcher role={accountRole} side={accountSide} current="guest" />}<button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button></div>
       </header>
       <section className="mx-auto mt-16 max-w-2xl rounded-3xl border bg-white p-8" style={{ borderColor: "var(--line)" }}>
         <div className="text-xs tracking-widest" style={{ color: "var(--gold)" }}>WEDDINGOS GUEST PORTAL</div>
