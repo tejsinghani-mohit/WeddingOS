@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, LogOut, CalendarDays, MapPin } from "lucide-react";
+import { Heart, LogOut, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export default function GuestsPage() {
@@ -10,6 +10,7 @@ export default function GuestsPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [adminPreview, setAdminPreview] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -19,12 +20,34 @@ export default function GuestsPage() {
         router.replace("/");
         return;
       }
-      const { data: admin } = await supabase.from("users").select("id").eq("id", session.user.id).maybeSingle();
-      if (admin) {
-        router.replace("/admin/");
+
+      // Administrators may preview the guest experience without needing a
+      // separate guest_users record. This does not change guest data access.
+      const { data: admin, error: adminError } = await supabase
+        .from("users")
+        .select("full_name,is_active")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (!alive) return;
+      if (adminError) {
+        setMessage(adminError.message);
+        setLoading(false);
         return;
       }
-      const { data: guest, error } = await supabase.from("guest_users").select("full_name,is_active").eq("id", session.user.id).maybeSingle();
+      if (admin?.is_active) {
+        setName(admin.full_name || session.user.user_metadata?.name || "Administrator");
+        setAdminPreview(true);
+        setLoading(false);
+        return;
+      }
+
+      const { data: guest, error } = await supabase
+        .from("guest_users")
+        .select("full_name,is_active")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
       if (!alive) return;
       if (error) setMessage(error.message);
       else if (!guest || !guest.is_active) setMessage("This account is not registered for guest access. Please contact the wedding organisers.");
@@ -51,6 +74,7 @@ export default function GuestsPage() {
       <section className="mx-auto mt-16 max-w-2xl rounded-3xl border bg-white p-8" style={{ borderColor: "var(--line)" }}>
         <div className="text-xs tracking-widest" style={{ color: "var(--gold)" }}>WEDDINGOS GUEST PORTAL</div>
         <h1 className="mt-3 text-3xl font-semibold">Welcome{name ? `, ${name.split(" ")[0]}` : ""}</h1>
+        {adminPreview && <div className="mt-4 flex items-center gap-2 rounded-xl p-3 text-sm" style={{ background: "var(--soft)", color: "var(--ink)" }}><ShieldCheck size={16} /> Admin preview — you're viewing the guest experience.</div>}
         {message ? <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p> : <>
           <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>Your wedding information will be available here as the guest experience is rolled out.</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
