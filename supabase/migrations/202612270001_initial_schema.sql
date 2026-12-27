@@ -37,17 +37,15 @@ create table if not exists public.users (
 alter table public.users
   alter column side type text using side::text;
 
-do $
-begin
-  if not exists (select 1 from pg_constraint where conname = 'users_role_side_check') then
-    alter table public.users add constraint users_role_side_check check (
-      (role::text = 'super_admin' and side = 'both')
-      or (role::text = 'bride_admin' and side = 'bride')
-      or (role::text = 'groom_admin' and side = 'groom')
-    );
-  end if;
-end;
-$;
+alter table public.users
+  drop constraint if exists users_role_side_check;
+
+alter table public.users
+  add constraint users_role_side_check check (
+    (role::text = 'super_admin' and side = 'both')
+    or (role::text = 'bride_admin' and side = 'bride')
+    or (role::text = 'groom_admin' and side = 'groom')
+  );
 
 create unique index if not exists users_email_lower_unique on public.users (lower(email));
 create index if not exists users_wedding_id_idx on public.users (wedding_id);
