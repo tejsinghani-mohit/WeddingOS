@@ -150,11 +150,11 @@ export function ApprovalQueues({ weddingId, role, side }: { weddingId: string; r
     </div>;
   }
 
-  return <section className="mt-7 mb-10 rounded-2xl border bg-white p-5 shadow-sm sm:mb-12 sm:p-6" style={{ borderColor: "var(--line)" }}>
+  return <section className="mt-6 mb-6 rounded-2xl border bg-white p-5 shadow-sm sm:mb-8 sm:p-6" style={{ borderColor: "var(--line)" }}>
     <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Access approvals</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Review access requests for your authorised scope.</p></div><button onClick={() => void refresh()} className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: "var(--line)" }}>Refresh</button></div>
     <label className="mt-4 block text-xs font-medium">Optional review note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason or instructions" className="mt-2 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }} /></label>
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {role === "super_admin" && <div className="mt-5"><h3 className="mb-3 text-sm font-semibold">Administrator requests ({visibleAdminRows.length})</h3>{visibleAdminRows.length ? <div className="space-y-3">{visibleAdminRows.map((r) => <RequestCard key={r.id} row={r} kind="admin" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending administrator requests.</p>}</div>}
-    <div className="mt-8 border-t pt-6" style={{ borderColor: "var(--line)" }}><h3 className="mb-3 text-sm font-semibold">Guest requests ({visibleGuestRows.length})</h3>{visibleGuestRows.length ? <div className="space-y-3">{visibleGuestRows.map((r) => <RequestCard key={r.id} row={r} kind="guest" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending guest requests for your side.</p>}</div>
+    <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--line)" }}><h3 className="mb-3 text-sm font-semibold">Guest requests ({visibleGuestRows.length})</h3>{visibleGuestRows.length ? <div className="space-y-3">{visibleGuestRows.map((r) => <RequestCard key={r.id} row={r} kind="guest" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending guest requests for your side.</p>}</div>
   </section>;
 }
