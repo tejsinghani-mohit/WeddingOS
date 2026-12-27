@@ -139,3 +139,45 @@ values ('<AUTH_USER_UUID>', '<WEDDING_UUID>', '<GUEST_EMAIL>', '<GUEST_FULL_NAME
 ```
 
 Use `bride`, `groom`, or `both` for `side`. Guest invitation workflows and linking profiles to individual guest records are a subsequent milestone. RLS allows guests to read only their own profile and wedding administrators to read guest profiles within their wedding.
+
+
+## 8. Role-based access requests and approvals
+
+Apply the access workflow migration after the initial schema and guest-auth migration:
+
+1. `202612270001_initial_schema.sql`
+2. `202612270002_guest_auth.sql`
+3. `202612270003_access_approval_workflow.sql`
+
+The third migration creates:
+
+- `admin_access_requests`: signed-in users request bride-admin or groom-admin access. Only an active super-admin can approve or reject these requests.
+- `guest_access_requests`: signed-in users request guest access for the bride side, groom side, or both.
+- `guest_side_memberships`: records independent approval for each family side. A guest approved for both sides has one guest account and two memberships.
+- `audit_logs`: records who approved or rejected each request and when.
+- Protected RPC functions for submitting and reviewing requests. These functions validate the caller's active role in the requested wedding; do not replace them with direct browser table writes.
+
+### Approval rules
+
+| Request | Who can approve |
+| --- | --- |
+| Bride admin access | Super-admin |
+| Groom admin access | Super-admin |
+| Bride-side guest access | Bride admin or super-admin |
+| Groom-side guest access | Groom admin or super-admin |
+| Guest access to both sides | Super-admin |
+
+A requester cannot approve their own request. Bride and groom admins cannot approve a request for the opposite side or a request covering both sides.
+
+### RPC functions
+
+The frontend calls these using Supabase `rpc()`:
+
+- `request_admin_access({ target_wedding_id, requested_role, applicant_name })`
+- `request_guest_access({ target_wedding_id, requested_side, applicant_name })`
+- `review_admin_access_request({ request_id, decision, reviewer_note })`
+- `review_guest_access_request({ request_id, decision, reviewer_note })`
+
+Use `approved` or `rejected` for `decision`. The database obtains the actor identity from the authenticated Supabase session; never send an actor ID or role from the browser as proof of authorization.
+
+The frontend approval screens and end-to-end role routing are the next implementation step. Do not treat a pending request as portal access. Continue to protect every feature table with RLS.
