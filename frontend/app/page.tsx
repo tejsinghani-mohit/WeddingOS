@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Heart, ShieldCheck, Users } from "lucide-react";
-import { APP_BASE_PATH } from "@/lib/config";
 
 export default function HomePage() {
   return (
@@ -14,13 +13,13 @@ export default function HomePage() {
           <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>One celebration. Two family portals.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Link href={`${APP_BASE_PATH}/admin/`} className="rounded-2xl border bg-white p-6 transition hover:shadow-md" style={{ borderColor: "var(--line)" }}>
+          <Link href={"/admin/"} className="rounded-2xl border bg-white p-6 transition hover:shadow-md" style={{ borderColor: "var(--line)" }}>
             <ShieldCheck size={25} style={{ color: "var(--gold)" }} />
             <h2 className="mt-4 text-lg font-semibold">Admin portal</h2>
             <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage guests, events, accommodation and wedding operations.</p>
             <span className="mt-5 inline-block text-sm font-semibold">Continue to admin →</span>
           </Link>
-          <Link href={`${APP_BASE_PATH}/guest/`} className="rounded-2xl border bg-white p-6 transition hover:shadow-md" style={{ borderColor: "var(--line)" }}>
+          <Link href={"/guest/"} className="rounded-2xl border bg-white p-6 transition hover:shadow-md" style={{ borderColor: "var(--line)" }}>
             <Users size={25} style={{ color: "var(--gold)" }} />
             <h2 className="mt-4 text-lg font-semibold">Guest portal</h2>
             <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>View your invitation, RSVP, event schedule and stay details.</p>
