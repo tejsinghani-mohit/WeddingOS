@@ -13,7 +13,9 @@
   --success: #356b50;
   --danger: #a33e35;
   --shadow: 0 16px 44px rgba(86, 45, 34, .09);
-  --accent: #8f3437;\n  --accent-soft: #e9c9b8;\n  --accent-wash: #fff7ef;
+  --accent: #8f3437;
+  --accent-soft: #e9c9b8;
+  --accent-wash: #fff7ef;
 }
 
 * { box-sizing: border-box; }
