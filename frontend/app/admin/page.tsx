@@ -26,9 +26,13 @@ type Metrics = {
 
 const navigation = [
   { label: "Overview", href: "#overview", icon: LayoutDashboard },
-  { label: "Access approvals", href: "#approvals", icon: ClipboardCheck },
-  { label: "Planning checklist", href: "#checklist", icon: ListChecks },
-  { label: "Wedding details", href: "#wedding", icon: CalendarDays },
+  { label: "Guest management", href: "#approvals", icon: Users },
+  { label: "Access requests", href: "#approvals", icon: ClipboardCheck },
+  { label: "Family & wedding", href: "#wedding", icon: Heart },
+  { label: "Events", href: "#events", icon: CalendarDays },
+  { label: "Accommodation", href: "#accommodation", icon: MapPin },
+  { label: "Announcements", href: "#announcements", icon: ClipboardList },
+  { label: "Reports", href: "#reports", icon: ListChecks },
 ];
 
 function MetricCard({ label, value, note, icon: Icon }: {
@@ -173,12 +177,12 @@ export default function Dashboard() {
   const daysToWedding = Math.max(0, Math.ceil((new Date("2027-05-23T00:00:00+05:30").getTime() - Date.now()) / 86400000));
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen" style={{ background: "var(--paper)" }}>
       <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur" style={{ borderColor: "var(--line)" }}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#overview" className="flex items-center gap-3" aria-label="WeddingOS overview">
-            <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart /></span>
-            <span><span className="block font-semibold">WeddingOS</span><span className="block text-[10px] tracking-[.18em]" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</span></span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--accent)", color: "#fff8ef" }}><Heart /></span>
+            <span><span className="block font-serif text-lg font-semibold" style={{ color: "var(--accent)" }}>WeddingOS</span><span className="block text-[10px] tracking-[.18em]" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</span></span>
           </a>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <PortalSwitcher role={adminRole} side={adminSide} current="admin" />
@@ -198,13 +202,13 @@ export default function Dashboard() {
             {navigation.map(({ label, href, icon: Icon }) => {
               const selected = activeSection === href.slice(1);
               return (
-                <a key={href} href={href} aria-current={selected ? "location" : undefined} onClick={() => setActiveSection(href.slice(1))} className="flex items-center gap-2 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-stone-100 focus-visible:bg-stone-100" style={{ background: selected ? "var(--soft)" : "transparent", color: selected ? "var(--ink)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
+                <a key={href} href={href} aria-current={selected ? "location" : undefined} onClick={() => setActiveSection(href.slice(1))} className="flex items-center gap-2 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
                   <Icon size={16} />{label}
                 </a>
               );
             })}
           </nav>
-          <div className="hidden rounded-2xl p-4 lg:block" style={{ background: "#eee7db" }}>
+          <div className="hidden rounded-2xl p-4 lg:block" style={{ background: "var(--soft)", border: "1px solid var(--line)" }}>
             <div className="text-sm font-semibold">Two families, one celebration</div>
             <p className="mt-2 text-xs leading-5" style={{ color: "var(--muted)" }}>Each side can manage its own guests and responsibilities while sharing one wedding workspace.</p>
           </div>
@@ -220,8 +224,8 @@ export default function Dashboard() {
 
           <section id="overview" className="scroll-mt-24">
             <div className="mb-6">
-              <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold)" }}>WEDDING PLANNER</div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
+              <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold-dark)" }}>WEDDING PLANNER · COIMBATORE</div>
+              <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>Your wedding workspace at a glance. Review access, keep planning moving and make sure both families are in sync.</p>
             </div>
 
@@ -260,19 +264,33 @@ export default function Dashboard() {
               <p className="mt-4 text-xs" style={{ color: "var(--muted)" }}>Checklist items are guidance only; task tracking will be added in a later planning module.</p>
             </section>
 
-            <section id="wedding" className="scroll-mt-24 rounded-2xl p-6 text-white shadow-sm" style={{ background: "#38332d" }}>
-              <div className="text-xs font-semibold tracking-[.18em]" style={{ color: "#d7c7ac" }}>THE BIG DAYS</div>
+            <section id="wedding" className="scroll-mt-24 rounded-2xl p-6 text-white shadow-sm" style={{ background: "var(--accent)" }}>
+              <div className="text-xs font-semibold tracking-[.18em]" style={{ color: "#e8c98d" }}>THE BIG DAYS</div>
               <h2 className="mt-3 text-3xl font-semibold">23–24 May 2027</h2>
-              <p className="mt-2 text-sm" style={{ color: "#d7d0c6" }}>Coimbatore, Tamil Nadu</p>
-              <div className="my-6 h-px" style={{ background: "#625b52" }} />
+              <p className="mt-2 text-sm" style={{ color: "#f0dfd4" }}>Coimbatore, Tamil Nadu</p>
+              <div className="my-6 h-px" style={{ background: "rgba(255,255,255,.22)" }} />
               <div className="flex items-center gap-3 text-sm"><CalendarDays size={18} /> Wedding celebrations</div>
               <div className="mt-4 flex items-center gap-3 text-sm"><MapPin size={18} /> Venue details to be confirmed</div>
+              <div className="mt-4 text-xs" style={{ color: "#f0dfd4" }}>Two days · One celebration · Both families</div>
               <div className="mt-7 rounded-xl p-4" style={{ background: "rgba(255,255,255,.08)" }}>
                 <div className="text-xs" style={{ color: "#d7c7ac" }}>CONNECTED WORKSPACE</div>
                 <div className="mt-1 font-semibold">{weddingName}</div>
               </div>
             </section>
           </div>
+
+          <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[
+              { id: "events", title: "Events & ceremonies", detail: "Ceremony schedule and event details will appear here once configured.", icon: CalendarDays },
+              { id: "accommodation", title: "Accommodation", detail: "Guest stay assignments and rooming details will be managed here.", icon: MapPin },
+              { id: "announcements", title: "Announcements", detail: "Wedding updates shared with guests and family members will appear here.", icon: Heart },
+              { id: "reports", title: "Reports & insights", detail: "Verified guest, RSVP and planning summaries will be available here.", icon: ListChecks },
+            ].map(({ id, title, detail, icon: Icon }) => <article id={id} key={id} className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm" style={{ borderColor: "var(--line)" }}>
+              <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Icon size={19} /></span>
+              <h3 className="mt-4 font-semibold">{title}</h3><p className="mt-2 text-sm leading-6" style={{ color: "var(--muted)" }}>{detail}</p>
+              <span className="mt-4 inline-flex rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>Planned module</span>
+            </article>)}
+          </section>
 
           <footer className="mt-6 border-t py-5 text-xs" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
             WeddingOS · Shared wedding workspace for both families
