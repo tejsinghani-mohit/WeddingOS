@@ -26,8 +26,7 @@ type Metrics = {
 
 const navigation = [
   { label: "Overview", href: "#overview", icon: LayoutDashboard },
-  { label: "Guest management", href: "#approvals", icon: Users },
-  { label: "Access requests", href: "#approvals", icon: ClipboardCheck },
+  { label: "Guests & approvals", href: "#approvals", icon: Users },
   { label: "Family & wedding", href: "#wedding", icon: Heart },
   { label: "Events", href: "#events", icon: CalendarDays },
   { label: "Accommodation", href: "#accommodation", icon: MapPin },
@@ -185,6 +184,7 @@ export default function Dashboard() {
             <span><span className="block font-serif text-lg font-semibold" style={{ color: "var(--accent)" }}>WeddingOS</span><span className="block text-[10px] tracking-[.18em]" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</span></span>
           </a>
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="hidden rounded-full px-3 py-2 text-xs font-semibold capitalize sm:inline-flex" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>{adminRole === "super_admin" && previewMode === "super" ? "Super Admin" : previewSide ? `${previewSide} Admin preview` : role}</span>
             <PortalSwitcher role={adminRole} side={adminSide} current="admin" />
             <button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition hover:bg-stone-50" style={{ borderColor: "var(--line)" }}><LogOut size={15} /> Sign out</button>
           </div>
@@ -226,7 +226,7 @@ export default function Dashboard() {
             <div className="mb-6">
               <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold-dark)" }}>WEDDING PLANNER · COIMBATORE</div>
               <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>Your wedding workspace at a glance. Review access, keep planning moving and make sure both families are in sync.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>{adminRole === "super_admin" && previewMode === "super" ? "Your complete wedding workspace across both families. Review access and keep every part of the celebration in sync." : `Your ${(effectiveSide ?? adminSide ?? "family")} family workspace. Review guest access and coordinate your side of the celebration.`}</p>
             </div>
 
             {loadError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Some workspace data could not be loaded: {loadError}</div>}
