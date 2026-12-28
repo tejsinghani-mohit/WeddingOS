@@ -63,7 +63,13 @@ export default function HomePage() {
     void initialise();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!alive || event === "INITIAL_SESSION") return;
-      if (!session) { setView("signed_out"); setUserId(""); }
+      if (!session) {
+        setView("signed_out");
+        setUserId("");
+        setEmail("");
+        setPassword("");
+        setFullName("");
+      }
       else {
         setEmail(session.user.email ?? "");
         window.setTimeout(() => { if (alive) void routeAuthenticatedUser(session.user.id, session.user.user_metadata ?? {}); }, 0);
@@ -101,7 +107,13 @@ export default function HomePage() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    setView("signed_out"); setUserId(""); setFullName(""); setError(""); setNotice("");
+    setView("signed_out");
+    setUserId("");
+    setEmail("");
+    setPassword("");
+    setFullName("");
+    setError("");
+    setNotice("");
   }
 
   if (view === "checking") return <main className="grid min-h-screen place-items-center text-sm" style={{ color: "var(--muted)" }}>Checking your WeddingOS access…</main>;
@@ -136,25 +148,35 @@ export default function HomePage() {
   );
 
   return (
-    <main className="grid min-h-screen place-items-center px-5 py-12">
-      <div className="w-full max-w-md rounded-3xl border bg-white p-8 shadow-sm" style={{ borderColor: "var(--line)" }}>
-        <div className="mb-8 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={22} /></div><div><div className="text-xl font-semibold">WeddingOS</div><div className="text-xs tracking-widest" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</div></div></div>
-        <h1 className="text-2xl font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to access your wedding workspace." : "Create an account, then request Bride-side or Groom-side guest access."}</p>
-        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="mt-7 flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
-          <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
-        </button>
-        <div className="my-6 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs" style={{ color: "var(--muted)" }}>OR USE EMAIL</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
-        <form onSubmit={submit} className="space-y-4">
-          {mode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>}
-          <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
-          <label className="block text-sm font-medium">Password<input required minLength={8} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
+    <main className="auth-shell flex min-h-[100svh] items-center justify-center px-3 py-3 sm:px-5 sm:py-4">
+      <div className="auth-card relative w-full max-w-[440px] overflow-hidden rounded-[1.5rem] border bg-white px-5 py-5 shadow-sm sm:px-8 sm:py-6" style={{ borderColor: "var(--line)" }}>
+        <div className="auth-brand mb-5 text-center">
+          <div className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={21} strokeWidth={1.8} /></div>
+          <div className="font-serif text-[23px] font-semibold leading-tight tracking-tight" style={{ color: "var(--accent)" }}>WeddingOS</div>
+          <div className="mt-1 text-[9px] font-semibold leading-4 tracking-[0.15em]" style={{ color: "var(--gold-dark)" }}>शुभ विवाह <span className="px-1">·</span> WEDDING COMMAND CENTRE</div>
+        </div>
+        <div className="text-center">
+          <h1 className="font-serif text-[25px] font-semibold leading-tight tracking-tight" style={{ color: "var(--ink)" }}>{mode === "signin" ? "Welcome" : "Create your account"}</h1>
+          <p className="mx-auto mt-1 max-w-[290px] text-[12px] leading-[18px]" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to start planning." : "Create an account to join the celebration."}</p>
+        </div>
+        <div className="mt-5 grid grid-cols-2 rounded-xl p-[3px]" style={{ background: "var(--soft)" }}>
+          <button type="button" onClick={() => { setMode("signin"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-3 py-2 text-[13px] font-semibold leading-5 transition" style={{ background: mode === "signin" ? "white" : "transparent", color: mode === "signin" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signin" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign In</button>
+          <button type="button" onClick={() => { setMode("signup"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-4 py-2.5 text-sm font-semibold transition" style={{ background: mode === "signup" ? "white" : "transparent", color: mode === "signup" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signup" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign Up</button>
+        </div>
+        <form onSubmit={submit} autoComplete="off" className="mt-4 space-y-3">
+          {mode === "signup" && <label className="auth-field">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>}
+          <label className="auth-field">Email address<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>
+          <label className="auth-field">Password<input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
-          <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
+          <button type="submit" disabled={busy !== null} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold leading-5 text-white transition hover:brightness-95 disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
-        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-5 w-full rounded-xl py-2 text-center text-sm font-semibold transition hover:bg-stone-50" style={{ color: "var(--gold)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
-        <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
+        <div className="my-3 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs font-medium" style={{ color: "var(--muted)" }}>OR</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
+        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl border px-4 py-2 text-[13px] font-semibold leading-5 transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
+          <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
+        </button>
+        <p className="mx-auto mt-4 max-w-[300px] text-center text-[10px] leading-4" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
   );
