@@ -153,8 +153,8 @@ export default function HomePage() {
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
           <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
-        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-4 w-full rounded-xl border px-4 py-3 text-center text-sm font-bold leading-5 transition hover:bg-amber-50 hover:shadow-sm" style={{ color: "var(--accent)", borderColor: "var(--accent-soft)", background: "var(--accent-wash)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
-        <p className="mt-4 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
+        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-5 w-full rounded-xl border px-4 py-3 text-center text-sm font-bold leading-5 transition hover:bg-amber-50 hover:shadow-sm" style={{ color: "var(--accent)", borderColor: "var(--accent-soft)", background: "var(--accent-wash)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
+        <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
   );
