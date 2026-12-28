@@ -148,28 +148,35 @@ export default function HomePage() {
   );
 
   return (
-    <main className="auth-shell grid min-h-screen place-items-center px-4 py-6 sm:px-6 sm:py-10">
-      <div className="auth-card relative w-full max-w-md overflow-hidden rounded-[1.75rem] border bg-white p-6 shadow-sm sm:p-8" style={{ borderColor: "var(--line)" }}>
-        <div className="mb-7 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={26} /></div><div className="text-2xl font-semibold tracking-tight">WeddingOS</div><div className="mt-1 text-[10px] font-semibold tracking-[0.2em]" style={{ color: "var(--gold-dark)" }}>शुभ विवाह · WEDDING COMMAND CENTRE</div></div>
-        <div className="text-center"><h1 className="text-2xl font-serif font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to start planning." : "Create an account to join the celebration."}</p></div>
-        <div className="mt-6 grid grid-cols-2 rounded-xl p-1" style={{ background: "var(--soft)" }}>
+    <main className="auth-shell flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="auth-card relative w-full max-w-[440px] overflow-hidden rounded-[1.75rem] border bg-white px-6 pb-7 pt-8 shadow-sm sm:px-9 sm:pb-9 sm:pt-10" style={{ borderColor: "var(--line)" }}>
+        <div className="auth-brand mb-8 text-center">
+          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={25} strokeWidth={1.8} /></div>
+          <div className="font-serif text-[27px] font-semibold leading-tight tracking-tight" style={{ color: "var(--accent)" }}>WeddingOS</div>
+          <div className="mt-2 text-[10px] font-semibold leading-4 tracking-[0.16em]" style={{ color: "var(--gold-dark)" }}>शुभ विवाह <span className="px-1">·</span> WEDDING COMMAND CENTRE</div>
+        </div>
+        <div className="text-center">
+          <h1 className="font-serif text-[25px] font-semibold leading-tight tracking-tight" style={{ color: "var(--ink)" }}>{mode === "signin" ? "Welcome" : "Create your account"}</h1>
+          <p className="mx-auto mt-2 max-w-[290px] text-[13px] leading-5" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to start planning." : "Create an account to join the celebration."}</p>
+        </div>
+        <div className="mt-7 grid grid-cols-2 rounded-xl p-1" style={{ background: "var(--soft)" }}>
           <button type="button" onClick={() => { setMode("signin"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-4 py-2.5 text-sm font-semibold transition" style={{ background: mode === "signin" ? "white" : "transparent", color: mode === "signin" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signin" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign In</button>
           <button type="button" onClick={() => { setMode("signup"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-4 py-2.5 text-sm font-semibold transition" style={{ background: mode === "signup" ? "white" : "transparent", color: mode === "signup" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signup" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign Up</button>
         </div>
-        <form onSubmit={submit} autoComplete="off" className="space-y-4">
-          {mode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>}
-          <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
-          <label className="block text-sm font-medium">Password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
+        <form onSubmit={submit} autoComplete="off" className="mt-5 space-y-[18px]">
+          {mode === "signup" && <label className="auth-field">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>}
+          <label className="auth-field">Email address<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>
+          <label className="auth-field">Password<input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="auth-input" style={{ borderColor: "var(--line)" }} /></label>
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
-          <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
+          <button type="submit" disabled={busy !== null} className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-semibold leading-5 text-white transition hover:brightness-95 disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
         <div className="my-5 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs font-medium" style={{ color: "var(--muted)" }}>OR</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
-        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
+        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-[14px] font-semibold leading-5 transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
           <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
         </button>
-        <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
+        <p className="mx-auto mt-6 max-w-[300px] text-center text-[11px] leading-[18px]" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
   );
