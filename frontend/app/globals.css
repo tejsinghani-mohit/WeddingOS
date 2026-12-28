@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: light;
-  --ink: #29251f;
-  --muted: #81796e;
-  --paper: #faf8f4;
+  --ink: #35201f;
+  --muted: #82736b;
+  --paper: #fbf5ed;
   --surface: #ffffff;
-  --line: #e9e3d9;
-  --gold: #a98245;
-  --gold-dark: #8d6d37;
-  --soft: #f1ece3;
+  --line: #eadccf;
+  --gold: #b7863e;
+  --gold-dark: #91612f;
+  --soft: #f6ead9;
   --success: #356b50;
   --danger: #a33e35;
-  --shadow: 0 12px 34px rgba(41, 37, 31, .06);
+  --shadow: 0 16px 44px rgba(86, 45, 34, .09);\n  --accent: #8f3437;\n  --accent-soft: #e9c9b8;\n  --accent-wash: #fff7ef;
 }
 
 * { box-sizing: border-box; }
@@ -40,4 +40,38 @@ input::placeholder, textarea::placeholder { color: #a49b8f; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* Indian wedding-inspired warmth, kept subtle so the interface stays readable. */
+.auth-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 8% 12%, rgba(190, 139, 62, .13), transparent 32%),
+    radial-gradient(ellipse at 92% 86%, rgba(143, 52, 55, .10), transparent 34%),
+    linear-gradient(135deg, #fcf8f1 0%, #f8efe5 52%, #fbf6ee 100%);
+}
+.auth-shell::before,
+.auth-shell::after {
+  content: "✦";
+  position: absolute;
+  z-index: -1;
+  color: rgba(183, 134, 62, .22);
+  font-size: clamp(8rem, 22vw, 16rem);
+  line-height: 1;
+  pointer-events: none;
+}
+.auth-shell::before { top: -3.5rem; left: -2.5rem; transform: rotate(-18deg); }
+.auth-shell::after { right: -2.5rem; bottom: -4rem; transform: rotate(18deg); color: rgba(143, 52, 55, .13); }
+.auth-card {
+  box-shadow: 0 22px 60px rgba(74, 42, 31, .10), 0 2px 8px rgba(74, 42, 31, .04);
+}
+.auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #8f3437, #c69a54, #2f6b59, #8f3437);
 }
