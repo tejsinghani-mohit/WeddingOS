@@ -150,12 +150,12 @@ export default function HomePage() {
   return (
     <main className="auth-shell grid min-h-screen place-items-center px-4 py-6 sm:px-6 sm:py-10">
       <div className="auth-card relative w-full max-w-md overflow-hidden rounded-[1.75rem] border bg-white p-6 shadow-sm sm:p-8" style={{ borderColor: "var(--line)" }}>
-        <div className="mb-6 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={22} /></div><div><div className="text-xl font-semibold">WeddingOS</div><div className="text-[11px] font-medium tracking-[0.18em]" style={{ color: "var(--muted)" }}>शुभ विवाह · WEDDING COMMAND CENTRE</div></div></div>
-        <h1 className="text-2xl font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to access your wedding workspace." : "Create an account, then request Bride-side or Groom-side guest access."}</p>
-        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
-          <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
-        </button>
-        <div className="my-4 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs" style={{ color: "var(--muted)" }}>OR USE EMAIL</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
+        <div className="mb-7 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Heart size={26} /></div><div className="text-2xl font-semibold tracking-tight">WeddingOS</div><div className="mt-1 text-[10px] font-semibold tracking-[0.2em]" style={{ color: "var(--gold-dark)" }}>शुभ विवाह · WEDDING COMMAND CENTRE</div></div>
+        <div className="text-center"><h1 className="text-2xl font-serif font-semibold">{mode === "signin" ? "Welcome" : "Create your account"}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{mode === "signin" ? "Sign in to start planning." : "Create an account to join the celebration."}</p></div>
+        <div className="mt-6 grid grid-cols-2 rounded-xl p-1" style={{ background: "var(--soft)" }}>
+          <button type="button" onClick={() => { setMode("signin"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-4 py-2.5 text-sm font-semibold transition" style={{ background: mode === "signin" ? "white" : "transparent", color: mode === "signin" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signin" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign In</button>
+          <button type="button" onClick={() => { setMode("signup"); setError(""); setNotice(""); setPassword(""); }} className="rounded-lg px-4 py-2.5 text-sm font-semibold transition" style={{ background: mode === "signup" ? "white" : "transparent", color: mode === "signup" ? "var(--accent)" : "var(--muted)", boxShadow: mode === "signup" ? "0 1px 4px rgba(75,24,40,.10)" : "none" }}>Sign Up</button>
+        </div>
         <form onSubmit={submit} autoComplete="off" className="space-y-4">
           {mode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>}
           <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
@@ -165,7 +165,10 @@ export default function HomePage() {
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
           <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
-        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-5 w-full rounded-xl border px-4 py-3 text-center text-sm font-bold leading-5 transition hover:bg-amber-50 hover:shadow-sm" style={{ color: "var(--accent)", borderColor: "var(--accent-soft)", background: "var(--accent-wash)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
+        <div className="my-5 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs font-medium" style={{ color: "var(--muted)" }}>OR</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
+        <button type="button" onClick={googleSignIn} disabled={busy !== null} className="flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--ink)", background: "white" }}>
+          <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
+        </button>
         <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
