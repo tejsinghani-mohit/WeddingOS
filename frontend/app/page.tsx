@@ -144,7 +144,7 @@ export default function HomePage() {
           <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
         </button>
         <div className="my-4 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs" style={{ color: "var(--muted)" }}>OR USE EMAIL</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-4">
           {mode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>}
           <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
           <label className="block text-sm font-medium">Password<input required minLength={8} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
@@ -153,7 +153,7 @@ export default function HomePage() {
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
           <button type="submit" disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--ink)" }}><LockKeyhole size={16} />{busy === "signup" ? "Creating account…" : busy === "password" ? "Signing in…" : mode === "signin" ? "Sign in with email" : "Create account"}</button>
         </form>
-        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-3 w-full rounded-xl border px-4 py-3 text-center text-sm font-bold transition hover:bg-amber-50 hover:shadow-sm" style={{ color: "var(--accent)", borderColor: "var(--accent-soft)", background: "var(--accent-wash)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
+        <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setNotice(""); }} className="mt-4 w-full rounded-xl border px-4 py-3 text-center text-sm font-bold leading-5 transition hover:bg-amber-50 hover:shadow-sm" style={{ color: "var(--accent)", borderColor: "var(--accent-soft)", background: "var(--accent-wash)" }}>{mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button>
         <p className="mt-4 text-center text-xs" style={{ color: "var(--muted)" }}>Portal access is granted only after approval by the wedding organisers.</p>
       </div>
     </main>
