@@ -63,7 +63,13 @@ export default function HomePage() {
     void initialise();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!alive || event === "INITIAL_SESSION") return;
-      if (!session) { setView("signed_out"); setUserId(""); }
+      if (!session) {
+        setView("signed_out");
+        setUserId("");
+        setEmail("");
+        setPassword("");
+        setFullName("");
+      }
       else {
         setEmail(session.user.email ?? "");
         window.setTimeout(() => { if (alive) void routeAuthenticatedUser(session.user.id, session.user.user_metadata ?? {}); }, 0);
@@ -101,7 +107,13 @@ export default function HomePage() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    setView("signed_out"); setUserId(""); setFullName(""); setError(""); setNotice("");
+    setView("signed_out");
+    setUserId("");
+    setEmail("");
+    setPassword("");
+    setFullName("");
+    setError("");
+    setNotice("");
   }
 
   if (view === "checking") return <main className="grid min-h-screen place-items-center text-sm" style={{ color: "var(--muted)" }}>Checking your WeddingOS access…</main>;
@@ -144,10 +156,10 @@ export default function HomePage() {
           <span className="text-lg font-bold">G</span>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}
         </button>
         <div className="my-4 flex items-center gap-3"><div className="h-px flex-1" style={{ background: "var(--line)" }} /><span className="text-xs" style={{ color: "var(--muted)" }}>OR USE EMAIL</span><div className="h-px flex-1" style={{ background: "var(--line)" }} /></div>
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} autoComplete="off" className="space-y-4">
           {mode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>}
-          <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
-          <label className="block text-sm font-medium">Password<input required minLength={8} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
+          <label className="block text-sm font-medium">Email address<input required type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
+          <label className="block text-sm font-medium">Password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3 font-normal" style={{ borderColor: "var(--line)" }} /></label>
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
           {view === "error" && error && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Access check failed. Confirm that all Supabase migrations have been applied.</p>}
