@@ -2,20 +2,23 @@
 
 :root {
   color-scheme: light;
-  --ink: #35201f;
-  --muted: #82736b;
-  --paper: #fbf5ed;
-  --surface: #ffffff;
-  --line: #eadccf;
-  --gold: #b7863e;
-  --gold-dark: #91612f;
-  --soft: #f6ead9;
-  --success: #356b50;
-  --danger: #a33e35;
-  --shadow: 0 16px 44px rgba(86, 45, 34, .09);
-  --accent: #8f3437;
-  --accent-soft: #e9c9b8;
-  --accent-wash: #fff7ef;
+  /* WeddingOS palette: ivory, deep maroon, antique gold and peacock green. */
+  --ink: #4b1828;
+  --muted: #806b68;
+  --paper: #fff9f1;
+  --surface: #fffdf9;
+  --line: #ead9c5;
+  --gold: #bd9146;
+  --gold-dark: #8c6429;
+  --soft: #f5ead8;
+  --success: #176653;
+  --danger: #a52d3b;
+  --shadow: 0 16px 44px rgba(75, 24, 40, .10);
+  --accent: #741f36;
+  --accent-soft: #dfc19a;
+  --accent-wash: #fbf1e4;
+  --peacock: #145b50;
+  --peacock-soft: #e8f1ed;
 }
 
 * { box-sizing: border-box; }
@@ -52,22 +55,23 @@ input::placeholder, textarea::placeholder { color: #a49b8f; }
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 8% 12%, rgba(190, 139, 62, .13), transparent 32%),
-    radial-gradient(ellipse at 92% 86%, rgba(143, 52, 55, .10), transparent 34%),
-    linear-gradient(135deg, #fcf8f1 0%, #f8efe5 52%, #fbf6ee 100%);
+    radial-gradient(ellipse at 8% 12%, rgba(189, 145, 70, .18), transparent 32%),
+    radial-gradient(ellipse at 92% 86%, rgba(116, 31, 54, .13), transparent 34%),
+    radial-gradient(ellipse at 88% 10%, rgba(20, 91, 80, .08), transparent 28%),
+    linear-gradient(135deg, #fffaf2 0%, #f8eee2 52%, #fff8ef 100%);
 }
 .auth-shell::before,
 .auth-shell::after {
   content: "✦";
   position: absolute;
   z-index: -1;
-  color: rgba(183, 134, 62, .22);
+  color: rgba(189, 145, 70, .26);
   font-size: clamp(8rem, 22vw, 16rem);
   line-height: 1;
   pointer-events: none;
 }
 .auth-shell::before { top: -3.5rem; left: -2.5rem; transform: rotate(-18deg); }
-.auth-shell::after { right: -2.5rem; bottom: -4rem; transform: rotate(18deg); color: rgba(143, 52, 55, .13); }
+.auth-shell::after { right: -2.5rem; bottom: -4rem; transform: rotate(18deg); color: rgba(116, 31, 54, .16); }
 .auth-card {
   box-shadow: 0 22px 60px rgba(74, 42, 31, .10), 0 2px 8px rgba(74, 42, 31, .04);
 }
@@ -76,5 +80,5 @@ input::placeholder, textarea::placeholder { color: #a49b8f; }
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  background: linear-gradient(90deg, #8f3437, #c69a54, #2f6b59, #8f3437);
+  background: linear-gradient(90deg, #741f36 0%, #bd9146 38%, #145b50 68%, #741f36 100%);
 }
