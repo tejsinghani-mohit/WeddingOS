@@ -69,6 +69,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const [search, setSearch] = useState("");
   const [filterSide, setFilterSide] = useState("all");
   const [filterFamily, setFilterFamily] = useState("all");
+  const [filterCountry, setFilterCountry] = useState("all");
   const [filterRsvp, setFilterRsvp] = useState("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -151,11 +152,20 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
 
   const families = useMemo(() => [...new Set(guests.map((guest) => guest.family_name?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b)), [guests]);
 
+  const countryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    guests.forEach((guest) => {
+      const country = guest.origin_country?.trim();
+      if (country) counts.set(country, (counts.get(country) ?? 0) + 1);
+    });
+    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [guests]);
+
   const visible = useMemo(() => guests.filter((guest) => {
     const term = search.trim().toLowerCase();
     const matchesSearch = !term || [guest.full_name, guest.family_name, guest.email, guest.phone, guest.origin_location, guest.origin_country].some((v) => v?.toLowerCase().includes(term));
-    return matchesSearch && (filterFamily === "all" || guest.family_name?.trim() === filterFamily) && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
-  }), [guests, search, filterFamily, filterSide, filterRsvp]);
+    return matchesSearch && (filterFamily === "all" || guest.family_name?.trim() === filterFamily) && (filterCountry === "all" || guest.origin_country?.trim() === filterCountry) && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
+  }), [guests, search, filterFamily, filterCountry, filterSide, filterRsvp]);
 
   function openNew() {
     setFormOpen(true);
@@ -320,6 +330,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       <div className="mt-5 flex flex-wrap gap-2">
         <label className="relative min-w-[190px] flex-1"><Search size={15} className="absolute left-3 top-3" style={{ color: "var(--muted)" }} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, family, email or phone" className="w-full rounded-lg border py-2.5 pl-9 pr-3 text-sm" style={{ borderColor: "var(--line)" }} /></label>
         <select aria-label="Filter by family" value={filterFamily} onChange={(e) => setFilterFamily(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All families</option>{families.map((family) => <option key={family} value={family}>{family}</option>)}</select>
+        <select aria-label="Filter by country" value={filterCountry} onChange={(e) => setFilterCountry(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All countries ({guests.length})</option>{countryCounts.map(([country, count]) => <option key={country} value={country}>{country} ({count})</option>)}</select>
         <select value={filterSide} onChange={(e) => setFilterSide(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All sides</option><option value="bride">Bride</option><option value="groom">Groom</option><option value="both">Both</option></select>
         <select value={filterRsvp} onChange={(e) => setFilterRsvp(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All RSVP</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select>
         <button onClick={() => downloadCsv(visible)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><Download size={15} /> Export</button>
