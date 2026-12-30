@@ -184,7 +184,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   );
 }
 
-export function ApprovalQueues({ weddingId, role, side }: { weddingId: string; role: string; side: string | null }) {
+export function ApprovalQueues({ weddingId, role, side, onGuestApproved }: { weddingId: string; role: string; side: string | null; onGuestApproved?: () => void }) {
   const [adminRows, setAdminRows] = useState<RequestRow[]>([]);
   const [guestRows, setGuestRows] = useState<RequestRow[]>([]);
   const [busyId, setBusyId] = useState("");
@@ -208,7 +208,7 @@ export function ApprovalQueues({ weddingId, role, side }: { weddingId: string; r
       ? await supabase.rpc("review_admin_access_request", { request_id: id, decision, reviewer_note: note || null })
       : await supabase.rpc("review_guest_access_request", { request_id: id, decision, reviewer_note: note || null });
     if (result.error) setError(result.error.message);
-    else { setNote(""); await refresh(); }
+    else { setNote(""); await refresh(); if (kind === "guest" && decision === "approved") onGuestApproved?.(); }
     setBusyId("");
   }
 
