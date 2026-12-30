@@ -27,8 +27,7 @@ type Metrics = {
 
 const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "approvals", label: "Guests & approvals", icon: ClipboardCheck },
-  { id: "guests", label: "Guest directory", icon: Users },
+  { id: "guests", label: "Guest Management", icon: Users },
   { id: "wedding", label: "Family & wedding", icon: Heart },
   { id: "events", label: "Events", icon: CalendarDays },
   { id: "accommodation", label: "Accommodation", icon: MapPin },
@@ -229,7 +228,7 @@ export default function Dashboard() {
               {weddingId && adminRole && <InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} />}
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
-                  { id: "guests", title: "Guest directory", detail: "Guest roster, family details, RSVP and import/export.", value: metrics.guests === null ? "—" : String(metrics.guests), unit: "active guest accounts", icon: Users },
+                  { id: "guests", title: "Guest Management", detail: "Manage the guest directory, family details, RSVP and access approvals.", value: metrics.guests === null ? "—" : String(metrics.guests), unit: "active guest accounts", icon: Users },
                   { id: "events", title: "Events", detail: "Ceremonies, event timings and schedules.", value: "Workspace", unit: "event planning", icon: CalendarDays },
                   { id: "accommodation", title: "Accommodation", detail: "Hotels, room allocations and guest stays.", value: "Workspace", unit: "stay coordination", icon: MapPin },
                   { id: "announcements", title: "Announcements", detail: "Updates and important communication.", value: "Workspace", unit: "communications", icon: ClipboardList },
@@ -253,17 +252,15 @@ export default function Dashboard() {
             </div>
           )}
 
-          {activeSection === "approvals" && (
-            <div className="space-y-5">
-              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Administration</div><h1 className="mt-2 font-serif text-3xl font-semibold">Guests & approvals</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Review administrator and guest access requests for your authorised scope.</p></div>
-              {weddingId && adminRole ? <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} /> : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
-            </div>
-          )}
-
           {activeSection === "guests" && (
-            <div className="space-y-5">
-              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Guest workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">Guest directory</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage the wedding guest roster, family details and RSVP information.</p></div>
-              {weddingId && adminRole ? <GuestManagement weddingId={weddingId} role={effectiveRole} /> : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
+            <div className="space-y-6">
+              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Guest workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">Guest Management</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>One place to manage guest records, family details, RSVP information and access approvals.</p></div>
+              {weddingId && adminRole ? (
+                <>
+                  <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} />
+                  <GuestManagement weddingId={weddingId} role={effectiveRole} />
+                </>
+              ) : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
             </div>
           )}
 
