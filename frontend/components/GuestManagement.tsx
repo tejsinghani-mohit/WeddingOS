@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileUp, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { Download, FileUp, Plus, RefreshCw, Search, Trash2, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type Guest = {
@@ -299,7 +299,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
     <section id="guests" className="scroll-mt-24 rounded-xl border bg-white p-4 shadow-sm sm:p-5" style={{ borderColor: "var(--line)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}><Users size={15} /> Guest directory</div><h2 className="mt-2 text-xl font-semibold">Guests & families</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Manage the wedding roster independently of guest login accounts.</p></div>
-        <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}><Plus size={16} /> Add guest</button>
+        <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-sm font-medium disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--accent)" }}><RefreshCw size={15} className={loading ? "animate-spin" : ""} /> {loading ? "Refreshing…" : "Refresh"}</button><button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}><Plus size={16} /> Add guest</button></div>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Total guests</div><div className="mt-1 text-2xl font-semibold tabular-nums">{visible.length}</div></div>
