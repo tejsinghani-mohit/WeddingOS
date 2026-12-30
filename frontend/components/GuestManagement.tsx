@@ -147,7 +147,8 @@ export function GuestManagement({ weddingId, role, side }: { weddingId: string; 
       };
     }).filter((row) => row.full_name);
     if (!records.length) { setError("No valid guest names found in the CSV."); return; }
-    const { error: insertError } = await supabase.from("wedding_guests").insert(records);
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error: insertError } = await supabase.from("wedding_guests").insert(records.map((row) => ({ ...row, created_by: user?.id })));
     if (insertError) setError(insertError.message);
     else { setNotice(`Imported ${records.length} guest(s).`); await refresh(); }
     if (fileRef.current) fileRef.current.value = "";
