@@ -10,6 +10,7 @@ type Guest = {
   family_name: string | null;
   email: string | null;
   phone: string | null;
+  origin_location: string | null;
   side: "bride" | "groom" | "both";
   relationship: string | null;
   invitation_status: "not_sent" | "sent" | "delivered" | "failed";
@@ -22,7 +23,7 @@ type Guest = {
 
 type Draft = Omit<Guest, "id">;
 const emptyDraft: Draft = {
-  full_name: "", family_name: "", email: "", phone: "", side: "bride",
+  full_name: "", family_name: "", email: "", phone: "", origin_location: "", side: "bride",
   relationship: "", invitation_status: "not_sent", rsvp_status: "pending",
   plus_one_allowed: false, plus_one_count: 0, dietary_requirements: "", notes: "",
 };
@@ -31,7 +32,7 @@ function csvCell(value: string) {
   return '"' + value.replaceAll('"', '""') + '"';
 }
 function downloadCsv(rows: Guest[]) {
-  const columns: (keyof Guest)[] = ["full_name", "family_name", "email", "phone", "side", "relationship", "invitation_status", "rsvp_status", "plus_one_allowed", "plus_one_count", "dietary_requirements", "notes"];
+  const columns: (keyof Guest)[] = ["full_name", "family_name", "email", "phone", "origin_location", "side", "relationship", "invitation_status", "rsvp_status", "plus_one_allowed", "plus_one_count", "dietary_requirements", "notes"];
   const csv = [columns.join(","), ...rows.map((row) => columns.map((key) => csvCell(String(row[key] ?? ""))).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const anchor = document.createElement("a");
@@ -83,7 +84,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
 
   const visible = useMemo(() => guests.filter((guest) => {
     const term = search.trim().toLowerCase();
-    const matchesSearch = !term || [guest.full_name, guest.family_name, guest.email, guest.phone].some((v) => v?.toLowerCase().includes(term));
+    const matchesSearch = !term || [guest.full_name, guest.family_name, guest.email, guest.phone, guest.origin_location].some((v) => v?.toLowerCase().includes(term));
     return matchesSearch && (filterFamily === "all" || guest.family_name?.trim() === filterFamily) && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
   }), [guests, search, filterFamily, filterSide, filterRsvp]);
 
@@ -110,6 +111,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       family_name: draft.family_name?.trim() || null,
       email: draft.email?.trim().toLowerCase() || null,
       phone: draft.phone?.trim() || null,
+      origin_location: draft.origin_location?.trim() || null,
       relationship: draft.relationship?.trim() || null,
       dietary_requirements: draft.dietary_requirements?.trim() || null,
       notes: draft.notes?.trim() || null,
@@ -180,7 +182,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
           <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
           <div className="grid gap-3 sm:grid-cols-2">
             {([
-              ["full_name", "Full name", true], ["family_name", "Family / group name"], ["email", "Email"], ["phone", "Phone"], ["relationship", "Relationship"], ["dietary_requirements", "Dietary requirements"],
+              ["full_name", "Full name", true], ["family_name", "Family / group name"], ["email", "Email"], ["phone", "Phone"], ["origin_location", "Travelling from (city / town)"], ["relationship", "Relationship"], ["dietary_requirements", "Dietary requirements"],
             ] as const).map(([key, label, required]) => <label key={key} className="text-xs font-medium">{label}{required ? " *" : ""}<input value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>)}
             <label className="text-xs font-medium">Family side<select value={draft.side} disabled={!canManageBoth} onChange={(e) => setDraft({ ...draft, side: e.target.value as Draft["side"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}>{(canManageBoth ? ["bride", "groom", "both"] : [allowedSide ?? "bride"]).map((v) => <option key={v} value={v}>{v[0].toUpperCase() + v.slice(1)}</option>)}</select></label>
             <label className="text-xs font-medium">RSVP status<select value={draft.rsvp_status} onChange={(e) => setDraft({ ...draft, rsvp_status: e.target.value as Draft["rsvp_status"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
@@ -202,8 +204,8 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       </div>
       <div className="mt-4 overflow-x-auto rounded-xl border" style={{ borderColor: "var(--line)" }}>
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead style={{ background: "var(--paper)" }}><tr>{["Guest / family", "Side", "Contact", "RSVP", "Actions"].map((v) => <th key={v} className="px-4 py-3 text-xs font-semibold" style={{ color: "var(--muted)" }}>{v}</th>)}</tr></thead>
-          <tbody>{loading ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>Loading guest list…</td></tr> : visible.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>No guests found. Add a guest or import a CSV.</td></tr> : visible.map((guest) => <tr key={guest.id} className="border-t" style={{ borderColor: "var(--line)" }}><td className="px-4 py-3"><div className="font-semibold">{guest.full_name}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.family_name || guest.relationship || "Individual guest"}</div></td><td className="px-4 py-3 capitalize">{guest.side}</td><td className="px-4 py-3"><div>{guest.email || "—"}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.phone || ""}</div></td><td className="px-4 py-3"><span className="rounded-full px-2.5 py-1 text-xs font-medium capitalize" style={{ background: guest.rsvp_status === "accepted" ? "#e8f4ec" : guest.rsvp_status === "declined" ? "#fbecec" : "var(--paper)" }}>{guest.rsvp_status}</span></td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => edit(guest)} className="rounded-md border px-2.5 py-1.5 text-xs" style={{ borderColor: "var(--line)" }}>Edit</button><button onClick={() => void remove(guest)} aria-label={`Delete ${guest.full_name}`} className="rounded-md border p-1.5 text-red-700" style={{ borderColor: "var(--line)" }}><Trash2 size={14} /></button></div></td></tr>)}</tbody>
+          <thead style={{ background: "var(--paper)" }}><tr>{["Guest / family", "Side", "Travelling from", "Contact", "RSVP", "Actions"].map((v) => <th key={v} className="px-4 py-3 text-xs font-semibold" style={{ color: "var(--muted)" }}>{v}</th>)}</tr></thead>
+          <tbody>{loading ? <tr><td colSpan={6} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>Loading guest list…</td></tr> : visible.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>No guests found. Add a guest or import a CSV.</td></tr> : visible.map((guest) => <tr key={guest.id} className="border-t" style={{ borderColor: "var(--line)" }}><td className="px-4 py-3"><div className="font-semibold">{guest.full_name}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.family_name || guest.relationship || "Individual guest"}</div></td><td className="px-4 py-3 capitalize">{guest.side}</td><td className="px-4 py-3">{guest.origin_location || "—"}</td><td className="px-4 py-3"><div>{guest.email || "—"}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.phone || ""}</div></td><td className="px-4 py-3"><span className="rounded-full px-2.5 py-1 text-xs font-medium capitalize" style={{ background: guest.rsvp_status === "accepted" ? "#e8f4ec" : guest.rsvp_status === "declined" ? "#fbecec" : "var(--paper)" }}>{guest.rsvp_status}</span></td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => edit(guest)} className="rounded-md border px-2.5 py-1.5 text-xs" style={{ borderColor: "var(--line)" }}>Edit</button><button onClick={() => void remove(guest)} aria-label={`Delete ${guest.full_name}`} className="rounded-md border p-1.5 text-red-700" style={{ borderColor: "var(--line)" }}><Trash2 size={14} /></button></div></td></tr>)}</tbody>
         </table>
       </div>
       <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>Showing {visible.length} of {guests.length} guests. Guest portal accounts are separate and can be linked later.</p>
