@@ -54,6 +54,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const [guests, setGuests] = useState<Guest[]>([]);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterSide, setFilterSide] = useState("all");
   const [filterRsvp, setFilterRsvp] = useState("all");
@@ -84,15 +85,17 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   }), [guests, search, filterSide, filterRsvp]);
 
   function openNew() {
+    setFormOpen(true);
     setEditingId(null);
     setDraft({ ...emptyDraft, side: (allowedSide ?? "bride") as Draft["side"] });
     setError(""); setNotice("");
   }
   function edit(guest: Guest) {
+    setFormOpen(true);
     const { id, ...values } = guest;
     setEditingId(id); setDraft(values); setError(""); setNotice("");
   }
-  function closeForm() { setEditingId(null); setDraft(emptyDraft); }
+  function closeForm() { setFormOpen(false); setEditingId(null); setDraft(emptyDraft); }
 
   async function save() {
     if (!draft.full_name.trim()) { setError("Guest name is required."); return; }
@@ -169,7 +172,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       </div>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
-      {editingId !== null || draft.full_name !== "" ? (
+      {formOpen ? (
         <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
           <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
           <div className="grid gap-3 sm:grid-cols-2">
