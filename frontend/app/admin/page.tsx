@@ -39,12 +39,12 @@ function MetricCard({ label, value, note, icon: Icon }: {
   label: string; value: string; note: string; icon: typeof Users;
 }) {
   return (
-    <article className="rounded-2xl border bg-white p-5 shadow-sm" style={{ borderColor: "var(--line)" }}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="text-sm" style={{ color: "var(--muted)" }}>{label}</div>
-        <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Icon size={18} /></span>
+    <article className="min-w-0 rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="min-w-0 whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--muted)" }}>{label}</div>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: "var(--soft)", color: "var(--gold)" }}><Icon size={16} /></span>
       </div>
-      <div className="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
       <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{note}</p>
     </article>
   );
@@ -117,7 +117,7 @@ export default function Dashboard() {
         setWeddingId(user.wedding_id);
         const [{ data: wedding, error: weddingError }, guests, requests, admins] = await Promise.all([
           supabase.from("weddings").select("name").eq("id", user.wedding_id).maybeSingle(),
-          supabase.from("guest_users").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("is_active", true),
+          supabase.from("wedding_guests").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id),
           supabase.from("guest_access_requests").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("status", "pending"),
           supabase.from("users").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("is_active", true),
         ]);
@@ -179,8 +179,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8 lg:py-8">
-        <aside className="space-y-4">
+      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 lg:py-6">
+        <aside className="space-y-3">
           <div className="rounded-2xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
             <div className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--muted)" }}>Signed in as</div>
             <div className="mt-2 break-words text-sm font-semibold">{fullName || "WeddingOS user"}</div>
@@ -190,7 +190,7 @@ export default function Dashboard() {
             {navigation.map(({ id, label, icon: Icon }) => {
               const selected = activeSection === id;
               return (
-                <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => setActiveSection(id)} className="flex items-center gap-2 rounded-xl px-3 py-3 text-left transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
+                <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => setActiveSection(id)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
                   <Icon size={16} />{label}
                 </button>
               );
@@ -213,36 +213,36 @@ export default function Dashboard() {
           {loadError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Some workspace data could not be loaded: {loadError}</div>}
 
           {activeSection === "overview" && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div>
                 <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold-dark)" }}>WEDDING PLANNER · COIMBATORE</div>
                 <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>Your wedding command centre. Review the health of each planning area and take care of administrator-level tasks.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <MetricCard label="Active guests" value={metrics.guests === null ? "—" : String(metrics.guests)} note="Approved guest accounts" icon={Users} />
-                <MetricCard label="Pending guest requests" value={metrics.pendingGuests === null ? "—" : String(metrics.pendingGuests)} note="Awaiting organiser review" icon={ClipboardCheck} />
-                <MetricCard label="Active administrators" value={metrics.admins === null ? "—" : String(metrics.admins)} note="Across this wedding workspace" icon={ShieldCheck} />
-                <MetricCard label="Days to celebration" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard label="Total guests" value={metrics.guests === null ? "—" : String(metrics.guests)} note="In the guest directory" icon={Users} />
+                <MetricCard label="Guest requests" value={metrics.pendingGuests === null ? "—" : String(metrics.pendingGuests)} note="Pending approval" icon={ClipboardCheck} />
+                <MetricCard label="Active admins" value={metrics.admins === null ? "—" : String(metrics.admins)} note="Across this wedding workspace" icon={ShieldCheck} />
+                <MetricCard label="Days left" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
               </div>
               {weddingId && adminRole && <InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} />}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {[
-                  { id: "guests", title: "Guest Management", detail: "Manage the guest directory, family details, RSVP and access approvals.", value: metrics.guests === null ? "—" : String(metrics.guests), unit: "active guest accounts", icon: Users },
+                  { id: "guests", title: "Guest Management", detail: "Manage the guest directory, family details, RSVP and access approvals.", value: metrics.guests === null ? "—" : String(metrics.guests), unit: "guests in directory", icon: Users },
                   { id: "events", title: "Events", detail: "Ceremonies, event timings and schedules.", value: "Workspace", unit: "event planning", icon: CalendarDays },
                   { id: "accommodation", title: "Accommodation", detail: "Hotels, room allocations and guest stays.", value: "Workspace", unit: "stay coordination", icon: MapPin },
                   { id: "announcements", title: "Announcements", detail: "Updates and important communication.", value: "Workspace", unit: "communications", icon: ClipboardList },
                   { id: "reports", title: "Reports", detail: "Guest, RSVP and planning insights.", value: "Workspace", unit: "reports and insights", icon: ListChecks },
                   { id: "wedding", title: "Family & wedding", detail: "Wedding details and shared family workspace.", value: "23–24 May 2027", unit: "Coimbatore, Tamil Nadu", icon: Heart },
                 ].map(({ id, title, detail, value, unit, icon: Icon }) => (
-                  <button key={id} type="button" onClick={() => setActiveSection(id)} className="rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" style={{ borderColor: "var(--line)" }}>
+                  <button key={id} type="button" onClick={() => setActiveSection(id)} className="rounded-xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" style={{ borderColor: "var(--line)" }}>
                     <div className="flex items-start justify-between gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Icon size={19} /></span><span className="text-xs font-semibold" style={{ color: "var(--gold-dark)" }}>Open workspace →</span></div>
-                    <h2 className="mt-4 font-semibold">{title}</h2><p className="mt-1 text-sm leading-5" style={{ color: "var(--muted)" }}>{detail}</p>
-                    <div className="mt-4 text-xl font-semibold">{value}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{unit}</div>
+                    <h2 className="mt-3 font-semibold">{title}</h2><p className="mt-1 text-sm leading-5" style={{ color: "var(--muted)" }}>{detail}</p>
+                    <div className="mt-3 text-xl font-semibold">{value}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{unit}</div>
                   </button>
                 ))}
               </div>
-              <section className="rounded-2xl border bg-white p-5 shadow-sm" style={{ borderColor: "var(--line)" }}>
+              <section className="rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
                 <div className="flex items-center gap-2"><ClipboardList size={18} style={{ color: "var(--gold-dark)" }} /><h2 className="font-semibold">Administrator checklist</h2></div>
                 <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>High-level coordination items for the organising team.</p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
