@@ -249,6 +249,12 @@ export default function Dashboard() {
             </div>
           )}
 
+          {weddingId && adminRole && (
+            <div className="mt-6">
+              <GuestManagement weddingId={weddingId} role={effectiveRole} />
+            </div>
+          )}
+
           <div className="mt-6 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
             <section id="checklist" className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
               <div className="flex items-start justify-between gap-3">
