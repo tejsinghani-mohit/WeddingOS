@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Users, ClipboardCheck, ShieldCheck, Heart, LogOut, MapPin, ListChecks, LayoutDashboard, ClipboardList } from "lucide-react";
+import { CalendarDays, Users, ClipboardCheck, ShieldCheck, Heart, LogOut, MapPin, ListChecks, LayoutDashboard, ClipboardList, RefreshCw, Clock } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ApprovalQueues } from "@/components/AccessRequests";
 import { PortalSwitcher } from "@/components/PortalSwitcher";
@@ -24,6 +24,7 @@ type Metrics = {
   pendingGuests: number | null;
   admins: number | null;
 };
+type PendingGuestRequest = { id: string; full_name: string; email: string; requested_side: string; requested_at: string };
 
 const navigation = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -61,9 +62,34 @@ export default function Dashboard() {
   const [previewMode, setPreviewMode] = useState<"super" | "side">("super");
   const [previewSide, setPreviewSide] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<Metrics>({ guests: null, pendingGuests: null, admins: null });
+  const [pendingGuestRequests, setPendingGuestRequests] = useState<PendingGuestRequest[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState("overview");
+
+  async function refreshOverview(targetWeddingId = weddingId) {
+    if (!targetWeddingId || refreshing) return;
+    setRefreshing(true);
+    setLoadError("");
+    const [guests, requests, admins, pendingRows] = await Promise.all([
+      supabase.from("wedding_guests").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId),
+      supabase.from("guest_access_requests").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId).eq("status", "pending"),
+      supabase.from("users").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId).eq("is_active", true),
+      supabase.from("guest_access_requests").select("id,full_name,email,requested_side,requested_at").eq("wedding_id", targetWeddingId).eq("status", "pending").order("requested_at", { ascending: false }).limit(5),
+    ]);
+    const errors = [guests.error, requests.error, admins.error, pendingRows.error].filter(Boolean);
+    if (errors.length) setLoadError(errors.map((item) => item?.message).join(" · "));
+    setMetrics({
+      guests: guests.error ? null : (guests.count ?? 0),
+      pendingGuests: requests.error ? null : (requests.count ?? 0),
+      admins: admins.error ? null : (admins.count ?? 0),
+    });
+    setPendingGuestRequests(pendingRows.error ? [] : (pendingRows.data ?? []) as PendingGuestRequest[]);
+    setLastRefreshed(new Date());
+    setRefreshing(false);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -115,22 +141,11 @@ export default function Dashboard() {
 
       if (user.wedding_id) {
         setWeddingId(user.wedding_id);
-        const [{ data: wedding, error: weddingError }, guests, requests, admins] = await Promise.all([
-          supabase.from("weddings").select("name").eq("id", user.wedding_id).maybeSingle(),
-          supabase.from("wedding_guests").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id),
-          supabase.from("guest_access_requests").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("status", "pending"),
-          supabase.from("users").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("is_active", true),
-        ]);
+        const { data: wedding, error: weddingError } = await supabase.from("weddings").select("name").eq("id", user.wedding_id).maybeSingle();
         if (!alive) return;
         if (weddingError) setLoadError(weddingError.message);
         if (wedding?.name) setWeddingName(wedding.name);
-        const countErrors = [guests.error, requests.error, admins.error].filter(Boolean);
-        if (countErrors.length) setLoadError(countErrors.map((item) => item?.message).join(" · "));
-        setMetrics({
-          guests: guests.error ? null : (guests.count ?? 0),
-          pendingGuests: requests.error ? null : (requests.count ?? 0),
-          admins: admins.error ? null : (admins.count ?? 0),
-        });
+        setWeddingId(user.wedding_id);
       }
       setLoading(false);
     }
@@ -144,6 +159,10 @@ export default function Dashboard() {
       subscription.unsubscribe();
     };
   }, [router]);
+
+  useEffect(() => {
+    if (weddingId) void refreshOverview(weddingId);
+  }, [weddingId]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -219,12 +238,31 @@ export default function Dashboard() {
                 <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>Your wedding command centre. Review the health of each planning area and take care of administrator-level tasks.</p>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs" style={{ color: "var(--muted)" }}>{lastRefreshed ? `Updated ${lastRefreshed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Overview data"}</span>
+                <button type="button" onClick={() => void refreshOverview()} disabled={refreshing || !weddingId} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-medium transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--accent)" }}>
+                  <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}
+                </button>
+              </div>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard label="Total guests" value={metrics.guests === null ? "—" : String(metrics.guests)} note="In the guest directory" icon={Users} />
                 <MetricCard label="Guest requests" value={metrics.pendingGuests === null ? "—" : String(metrics.pendingGuests)} note="Pending approval" icon={ClipboardCheck} />
                 <MetricCard label="Active admins" value={metrics.admins === null ? "—" : String(metrics.admins)} note="Across this wedding workspace" icon={ShieldCheck} />
                 <MetricCard label="Days left" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
               </div>
+              {metrics.pendingGuests !== null && metrics.pendingGuests > 0 && (
+                <button type="button" onClick={() => setActiveSection("guests")} className="w-full rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md" style={{ borderColor: "var(--line)" }}>
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Clock size={17} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">Guest approvals need attention</span><span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>{metrics.pendingGuests} pending</span></span>
+                      <span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>Review new guest access requests in Guest Management.</span>
+                      {pendingGuestRequests.slice(0, 3).map((request) => <span key={request.id} className="mt-2 flex flex-wrap items-center gap-x-2 text-xs"><strong>{request.full_name}</strong><span style={{ color: "var(--muted)" }}>{request.email} · {request.requested_side}</span></span>)}
+                      <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "var(--gold-dark)" }}>View requests in Guest Management →</span>
+                    </span>
+                  </div>
+                </button>
+              )}
               {weddingId && adminRole && <InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} />}
               <section className="rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
                 <div className="flex items-center gap-2"><ClipboardList size={18} style={{ color: "var(--gold-dark)" }} /><h2 className="font-semibold">Administrator checklist</h2></div>
