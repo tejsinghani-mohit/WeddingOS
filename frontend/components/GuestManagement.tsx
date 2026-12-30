@@ -172,8 +172,8 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   function closeForm() { setFormOpen(false); setEditingId(null); setDraft(emptyDraft); setCityQuery(""); setCountryQuery(""); setCountryMenuOpen(false); setCityMenuOpen(false); }
 
   async function save() {
-    if (!draft.full_name.trim()) { setError("Full name is required."); return; }
-    if (!draft.family_name?.trim()) { setError("Family is required."); return; }
+    if (!draft.full_name.trim()) { setError("First Name is required."); return; }
+    if (!draft.family_name?.trim()) { setError("Family (Last) Name is required."); return; }
     if (!draft.side) { setError("Family side is required."); return; }
     if (!draft.origin_country?.trim()) { setError("Please select a valid country from the suggestions."); return; }
     if (!draft.origin_location?.trim()) { setError("City / town is required."); return; }
@@ -302,8 +302,8 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
         <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
           <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium">Full name *<input required value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
-            <label className="text-xs font-medium">Family *<input required value={draft.family_name ?? ""} onChange={(e) => setDraft({ ...draft, family_name: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+            <label className="text-xs font-medium">First Name *<input required value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+            <label className="text-xs font-medium">Family (Last) Name *<input required value={draft.family_name ?? ""} onChange={(e) => setDraft({ ...draft, family_name: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
             <label className="text-xs font-medium">Email<input type="email" value={draft.email ?? ""} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
             <label className="text-xs font-medium">Relationship<input value={draft.relationship ?? ""} onChange={(e) => setDraft({ ...draft, relationship: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
             <label className="text-xs font-medium">Family side *<select required value={draft.side} disabled={!canManageBoth} onChange={(e) => setDraft({ ...draft, side: e.target.value as Draft["side"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}>{(canManageBoth ? ["bride", "groom", "both"] : [allowedSide ?? "bride"]).map((v) => <option key={v} value={v}>{v[0].toUpperCase() + v.slice(1)}</option>)}</select></label>
