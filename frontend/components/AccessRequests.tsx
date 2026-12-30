@@ -64,16 +64,16 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
     setBusy(false);
   }
 
-  const inputClass = "mt-1.5 w-full rounded-xl border bg-white px-3 py-2.5 text-sm";
+  const inputClass = "mt-1 w-full rounded-lg border bg-white px-3 py-2 text-[13px]";
   const inputStyle = { borderColor: "var(--line)" };
 
   return (
-    <section className="mt-6 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
-      <h2 className="text-xl font-semibold">Guest registration</h2>
-      <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>{wedding ? wedding.name : "Loading wedding workspace…"} · Signed in as {email}</p>
-      <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>Enter your details and choose your family side. An organiser will review your request before your profile is added to the guest directory.</p>
-      <div className="mt-5 rounded-2xl border p-4 sm:p-5" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
-        <div className="grid gap-4 sm:grid-cols-2">
+    <section className="mt-4 rounded-2xl border bg-white p-4 shadow-sm sm:p-5" style={{ borderColor: "var(--line)" }}>
+      <h2 className="text-lg font-semibold">Guest registration</h2>
+      <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{wedding ? wedding.name : "Loading wedding workspace…"} · Signed in as {email}</p>
+      <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>Enter your details and choose your family side. An organiser will review your request before your profile is added to the guest directory.</p>
+      <div className="mt-3 rounded-2xl border p-3 sm:p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">First name<input required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} style={inputStyle} /></label>
           <label className="text-sm font-medium">Last name<input required value={familyName} onChange={(e) => setFamilyName(e.target.value)} className={inputClass} style={inputStyle} /></label>
           <label className="text-sm font-medium sm:col-span-2">Email address<input readOnly value={email} className={inputClass+" bg-slate-50"} style={inputStyle} /></label>
@@ -82,19 +82,19 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
           <label className="text-sm font-medium">Country<input required value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Country" className={inputClass} style={inputStyle} /></label>
           <label className="text-sm font-medium">City / town<input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City or town" className={inputClass} style={inputStyle} /></label>
           <label className="text-sm font-medium">Dietary preference<select value={diet} onChange={(e) => setDiet(e.target.value)} className={inputClass} style={inputStyle}><option>Veg</option><option>Non-veg</option><option>Other / Prefer to specify</option></select></label>
-          <label className="text-sm font-medium sm:col-span-2">Notes / special requirements<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputClass} style={inputStyle} /></label>
         </div>
-        <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--line)" }}>
-          <h3 className="font-semibold">Family side</h3>
-          <div className="mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Select guest family side">
+        <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--line)" }}>
+          <h3 className="text-sm font-semibold">Family side</h3>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Select guest family side">
           {(["bride", "groom"] as const).map((side) => {
             const selected = guestSide === side;
-            return <button key={side} type="button" role="radio" aria-checked={selected} onClick={() => setGuestSide(side)} className="rounded-xl border-2 p-3 text-left" style={{ borderColor: selected ? "var(--gold)" : "var(--line)", background: selected ? "var(--soft)" : "white" }}><span className="font-semibold">{side === "bride" ? "Bride" : "Groom"}</span><span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>{side === "bride" ? "Bride-side guest" : "Groom-side guest"}</span></button>;
+            return <button key={side} type="button" role="radio" aria-checked={selected} onClick={() => setGuestSide(side)} className="rounded-lg border-2 p-2.5 text-left" style={{ borderColor: selected ? "var(--gold)" : "var(--line)", background: selected ? "var(--soft)" : "white" }}><span className="font-semibold">{side === "bride" ? "Bride" : "Groom"}</span><span className="mt-0.5 block text-[11px]" style={{ color: "var(--muted)" }}>{side === "bride" ? "Bride-side guest" : "Groom-side guest"}</span></button>;
           })}
           </div>
         </div>
+        <label className="mt-3 block text-sm font-medium">Notes / special requirements<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputClass} style={inputStyle} /></label>
       </div>
-      <button disabled={busy || !wedding} onClick={() => void submitRequest()} className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>{busy ? "Submitting…" : "Submit guest registration"}</button>
+      <button disabled={busy || !wedding} onClick={() => void submitRequest()} className="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--gold)" }}>{busy ? "Submitting…" : "Submit guest registration"}</button>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       <div className="mt-6 space-y-2"><h3 className="text-sm font-semibold">Your guest requests</h3>
