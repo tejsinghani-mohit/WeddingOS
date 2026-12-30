@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Users, ClipboardCheck, ShieldCheck, Heart, LogOut, MapPin, ListChecks, LayoutDashboard, ClipboardList } from "lucide-react";
+import { CalendarDays, Users, ClipboardCheck, ShieldCheck, Heart, LogOut, MapPin, ListChecks, LayoutDashboard, ClipboardList, RefreshCw, Clock } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ApprovalQueues } from "@/components/AccessRequests";
 import { PortalSwitcher } from "@/components/PortalSwitcher";
@@ -24,28 +24,28 @@ type Metrics = {
   pendingGuests: number | null;
   admins: number | null;
 };
+type PendingGuestRequest = { id: string; full_name: string; email: string; requested_side: string; requested_at: string };
 
 const navigation = [
-  { label: "Overview", href: "#overview", icon: LayoutDashboard },
-  { label: "Guests & approvals", href: "#approvals", icon: Users },
-  { label: "Guest directory", href: "#guests", icon: Users },
-  { label: "Family & wedding", href: "#wedding", icon: Heart },
-  { label: "Events", href: "#events", icon: CalendarDays },
-  { label: "Accommodation", href: "#accommodation", icon: MapPin },
-  { label: "Announcements", href: "#announcements", icon: ClipboardList },
-  { label: "Reports", href: "#reports", icon: ListChecks },
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "guests", label: "Guest Management", icon: Users },
+  { id: "wedding", label: "Family & wedding", icon: Heart },
+  { id: "events", label: "Events", icon: CalendarDays },
+  { id: "accommodation", label: "Accommodation", icon: MapPin },
+  { id: "announcements", label: "Announcements", icon: ClipboardList },
+  { id: "reports", label: "Reports", icon: ListChecks },
 ];
 
 function MetricCard({ label, value, note, icon: Icon }: {
   label: string; value: string; note: string; icon: typeof Users;
 }) {
   return (
-    <article className="rounded-2xl border bg-white p-5 shadow-sm" style={{ borderColor: "var(--line)" }}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="text-sm" style={{ color: "var(--muted)" }}>{label}</div>
-        <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold)" }}><Icon size={18} /></span>
+    <article className="min-w-0 rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="min-w-0 whitespace-nowrap text-xs font-medium sm:text-sm" style={{ color: "var(--muted)" }}>{label}</div>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: "var(--soft)", color: "var(--gold)" }}><Icon size={16} /></span>
       </div>
-      <div className="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
       <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{note}</p>
     </article>
   );
@@ -62,9 +62,35 @@ export default function Dashboard() {
   const [previewMode, setPreviewMode] = useState<"super" | "side">("super");
   const [previewSide, setPreviewSide] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<Metrics>({ guests: null, pendingGuests: null, admins: null });
+  const [pendingGuestRequests, setPendingGuestRequests] = useState<PendingGuestRequest[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState("overview");
+  const [guestDirectoryVersion, setGuestDirectoryVersion] = useState(0);
+
+  async function refreshOverview(targetWeddingId = weddingId) {
+    if (!targetWeddingId || refreshing) return;
+    setRefreshing(true);
+    setLoadError("");
+    const [guests, requests, admins, pendingRows] = await Promise.all([
+      supabase.from("wedding_guests").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId),
+      supabase.from("guest_access_requests").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId).eq("status", "pending"),
+      supabase.from("users").select("id", { count: "exact", head: true }).eq("wedding_id", targetWeddingId).eq("is_active", true),
+      supabase.from("guest_access_requests").select("id,full_name,email,requested_side,requested_at").eq("wedding_id", targetWeddingId).eq("status", "pending").order("requested_at", { ascending: false }).limit(5),
+    ]);
+    const errors = [guests.error, requests.error, admins.error, pendingRows.error].filter(Boolean);
+    if (errors.length) setLoadError(errors.map((item) => item?.message).join(" · "));
+    setMetrics({
+      guests: guests.error ? null : (guests.count ?? 0),
+      pendingGuests: requests.error ? null : (requests.count ?? 0),
+      admins: admins.error ? null : (admins.count ?? 0),
+    });
+    setPendingGuestRequests(pendingRows.error ? [] : (pendingRows.data ?? []) as PendingGuestRequest[]);
+    setLastRefreshed(new Date());
+    setRefreshing(false);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -116,22 +142,11 @@ export default function Dashboard() {
 
       if (user.wedding_id) {
         setWeddingId(user.wedding_id);
-        const [{ data: wedding, error: weddingError }, guests, requests, admins] = await Promise.all([
-          supabase.from("weddings").select("name").eq("id", user.wedding_id).maybeSingle(),
-          supabase.from("guest_users").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("is_active", true),
-          supabase.from("guest_access_requests").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("status", "pending"),
-          supabase.from("users").select("id", { count: "exact", head: true }).eq("wedding_id", user.wedding_id).eq("is_active", true),
-        ]);
+        const { data: wedding, error: weddingError } = await supabase.from("weddings").select("name").eq("id", user.wedding_id).maybeSingle();
         if (!alive) return;
         if (weddingError) setLoadError(weddingError.message);
         if (wedding?.name) setWeddingName(wedding.name);
-        const countErrors = [guests.error, requests.error, admins.error].filter(Boolean);
-        if (countErrors.length) setLoadError(countErrors.map((item) => item?.message).join(" · "));
-        setMetrics({
-          guests: guests.error ? null : (guests.count ?? 0),
-          pendingGuests: requests.error ? null : (requests.count ?? 0),
-          admins: admins.error ? null : (admins.count ?? 0),
-        });
+        setWeddingId(user.wedding_id);
       }
       setLoading(false);
     }
@@ -147,17 +162,8 @@ export default function Dashboard() {
   }, [router]);
 
   useEffect(() => {
-    const ids = navigation.map((item) => item.href.slice(1));
-    const elements = ids.map((id) => document.getElementById(id)).filter((item): item is HTMLElement => Boolean(item));
-    if (!elements.length) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) setActiveSection(visible.target.id);
-    }, { rootMargin: "-18% 0px -62% 0px", threshold: [0, 0.15, 0.35, 0.6] });
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [loading]);
+    if (weddingId) void refreshOverview(weddingId);
+  }, [weddingId]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -181,10 +187,10 @@ export default function Dashboard() {
     <main className="min-h-screen" style={{ background: "var(--paper)" }}>
       <header className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur" style={{ borderColor: "var(--line)" }}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <a href="#overview" className="flex items-center gap-3" aria-label="WeddingOS overview">
+          <button type="button" onClick={() => setActiveSection("overview")} className="flex items-center gap-3 text-left" aria-label="WeddingOS overview">
             <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--accent)", color: "#fff8ef" }}><Heart /></span>
             <span><span className="block font-serif text-lg font-semibold" style={{ color: "var(--accent)" }}>WeddingOS</span><span className="block text-[10px] tracking-[.18em]" style={{ color: "var(--muted)" }}>WEDDING COMMAND CENTRE</span></span>
-          </a>
+          </button>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span className="hidden rounded-full px-3 py-2 text-xs font-semibold capitalize sm:inline-flex" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>{adminRole === "super_admin" && previewMode === "super" ? "Super Admin" : previewSide ? `${previewSide} Admin preview` : role}</span>
             <PortalSwitcher role={adminRole} side={adminSide} current="admin" />
@@ -193,20 +199,20 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8 lg:py-8">
-        <aside className="space-y-4">
+      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 lg:py-6">
+        <aside className="space-y-3">
           <div className="rounded-2xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
             <div className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--muted)" }}>Signed in as</div>
             <div className="mt-2 break-words text-sm font-semibold">{fullName || "WeddingOS user"}</div>
             <div className="mt-1 text-xs capitalize" style={{ color: "var(--gold-dark)" }}>{role}</div>
           </div>
           <nav aria-label="Admin sections" className="grid grid-cols-2 gap-1.5 rounded-2xl border bg-white p-2 text-sm shadow-sm lg:grid-cols-1" style={{ borderColor: "var(--line)" }}>
-            {navigation.map(({ label, href, icon: Icon }) => {
-              const selected = activeSection === href.slice(1);
+            {navigation.map(({ id, label, icon: Icon }) => {
+              const selected = activeSection === id;
               return (
-                <a key={href} href={href} aria-current={selected ? "location" : undefined} onClick={() => setActiveSection(href.slice(1))} className="flex items-center gap-2 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
+                <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => setActiveSection(id)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
                   <Icon size={16} />{label}
-                </a>
+                </button>
               );
             })}
           </nav>
@@ -224,81 +230,79 @@ export default function Dashboard() {
             </div>
           )}
 
-          <section id="overview" className="scroll-mt-24">
-            <div className="mb-6">
-              <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold-dark)" }}>WEDDING PLANNER · COIMBATORE</div>
-              <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>{adminRole === "super_admin" && previewMode === "super" ? "Your complete wedding workspace across both families. Review access and keep every part of the celebration in sync." : `Your ${(effectiveSide ?? adminSide ?? "family")} family workspace. Review guest access and coordinate your side of the celebration.`}</p>
-            </div>
+          {loadError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Some workspace data could not be loaded: {loadError}</div>}
 
-            {loadError && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Some workspace data could not be loaded: {loadError}</div>}
-
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <MetricCard label="Active guests" value={metrics.guests === null ? "—" : String(metrics.guests)} note="Approved guest accounts" icon={Users} />
-              <MetricCard label="Pending guest requests" value={metrics.pendingGuests === null ? "—" : String(metrics.pendingGuests)} note="Awaiting organiser review" icon={ClipboardCheck} />
-              <MetricCard label="Active administrators" value={metrics.admins === null ? "—" : String(metrics.admins)} note="Across this wedding workspace" icon={ShieldCheck} />
-              <MetricCard label="Days to celebration" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
-            </div>
-          </section>
-
-          {weddingId && adminRole && <div className="mb-6"><InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} /></div>}
-
-          {weddingId && adminRole && (
-            <div id="approvals" className="scroll-mt-24">
-              <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} />
+          {activeSection === "overview" && (
+            <div className="space-y-4">
+              <div>
+                <div className="mb-2 text-xs font-semibold tracking-[.18em]" style={{ color: "var(--gold-dark)" }}>WEDDING PLANNER · COIMBATORE</div>
+                <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{fullName ? `, ${fullName.split(" ")[0]}` : ""}.</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--muted)" }}>Your wedding command centre. Review the health of each planning area and take care of administrator-level tasks.</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs" style={{ color: "var(--muted)" }}>{lastRefreshed ? `Updated ${lastRefreshed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Overview data"}</span>
+                <button type="button" onClick={() => void refreshOverview()} disabled={refreshing || !weddingId} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-medium transition hover:bg-amber-50 disabled:opacity-60" style={{ borderColor: "var(--line)", color: "var(--accent)" }}>
+                  <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}
+                </button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard label="Total guests" value={metrics.guests === null ? "—" : String(metrics.guests)} note="In the guest directory" icon={Users} />
+                <MetricCard label="Guest requests" value={metrics.pendingGuests === null ? "—" : String(metrics.pendingGuests)} note="Pending approval" icon={ClipboardCheck} />
+                <MetricCard label="Active admins" value={metrics.admins === null ? "—" : String(metrics.admins)} note="Across this wedding workspace" icon={ShieldCheck} />
+                <MetricCard label="Days left" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
+              </div>
+              {metrics.pendingGuests !== null && metrics.pendingGuests > 0 && (
+                <button type="button" onClick={() => setActiveSection("guests")} className="w-full rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md" style={{ borderColor: "var(--line)" }}>
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Clock size={17} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">Guest approvals need attention</span><span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>{metrics.pendingGuests} pending</span></span>
+                      <span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>Review new guest access requests in Guest Management.</span>
+                      {pendingGuestRequests.slice(0, 3).map((request) => <span key={request.id} className="mt-2 flex flex-wrap items-center gap-x-2 text-xs"><strong>{request.full_name}</strong><span style={{ color: "var(--muted)" }}>{request.email} · {request.requested_side}</span></span>)}
+                      <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "var(--gold-dark)" }}>View requests in Guest Management →</span>
+                    </span>
+                  </div>
+                </button>
+              )}
+              {weddingId && adminRole && <InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} />}
+              <section className="rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
+                <div className="flex items-center gap-2"><ClipboardList size={18} style={{ color: "var(--gold-dark)" }} /><h2 className="font-semibold">Administrator checklist</h2></div>
+                <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>High-level coordination items for the organising team.</p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {["Review pending access requests", "Confirm venues and ceremony timings", "Coordinate guest RSVP collection", "Assign owners for key wedding tasks"].map((item) => <div key={item} className="rounded-xl p-3 text-sm" style={{ background: "var(--paper)" }}>{item}</div>)}
+                </div>
+              </section>
             </div>
           )}
 
-          {weddingId && adminRole && (
-            <div className="mt-6">
-              <GuestManagement weddingId={weddingId} role={effectiveRole} />
+          {activeSection === "guests" && (
+            <div className="space-y-6">
+              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Guest workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">Guest Management</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>One place to manage guest records, family details, RSVP information and access approvals.</p></div>
+              {weddingId && adminRole ? (
+                <>
+                  <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} onGuestApproved={() => { setGuestDirectoryVersion((version) => version + 1); void refreshOverview(weddingId); }} />
+                  <GuestManagement key={guestDirectoryVersion} weddingId={weddingId} role={effectiveRole} />
+                </>
+              ) : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
             </div>
           )}
 
-          <div className="mt-6 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
-            <section id="checklist" className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
-              <div className="flex items-start justify-between gap-3">
-                <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold)" }}>Next steps</div><h2 className="mt-2 text-lg font-semibold">Planning checklist</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>A simple starting point for the organising team.</p></div>
-                <ClipboardList size={20} style={{ color: "var(--gold)" }} />
-              </div>
-              <ol className="mt-5 space-y-3">
-                {["Confirm venues and ceremony timings", "Prepare bride-side and groom-side guest lists", "Collect guest RSVP and accommodation needs", "Assign owners for key wedding tasks"].map((item, index) => (
-                  <li key={item} className="flex items-start gap-3 rounded-xl p-3" style={{ background: "var(--paper)" }}>
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-semibold" style={{ borderColor: "var(--line)" }}>{index + 1}</span>
-                    <span className="pt-1 text-sm">{item}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-4 text-xs" style={{ color: "var(--muted)" }}>Checklist items are guidance only; task tracking will be added in a later planning module.</p>
-            </section>
+          {activeSection === "wedding" && (
+            <div className="space-y-5">
+              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Shared workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">Family & wedding</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Wedding details shared by both families.</p></div>
+              <section className="rounded-2xl p-6 text-white shadow-sm" style={{ background: "var(--accent)" }}><div className="text-xs font-semibold tracking-[.18em]" style={{ color: "#e8c98d" }}>THE BIG DAYS</div><h2 className="mt-3 text-3xl font-semibold">23–24 May 2027</h2><p className="mt-2 text-sm" style={{ color: "#f0dfd4" }}>Coimbatore, Tamil Nadu</p><div className="my-6 h-px" style={{ background: "rgba(255,255,255,.22)" }} /><div className="flex items-center gap-3 text-sm"><CalendarDays size={18} /> Wedding celebrations</div><div className="mt-4 flex items-center gap-3 text-sm"><MapPin size={18} /> Venue details to be confirmed</div><div className="mt-7 rounded-xl p-4" style={{ background: "rgba(255,255,255,.08)" }}><div className="text-xs" style={{ color: "#d7c7ac" }}>CONNECTED WORKSPACE</div><div className="mt-1 font-semibold">{weddingName}</div></div></section>
+            </div>
+          )}
 
-            <section id="wedding" className="scroll-mt-24 rounded-2xl p-6 text-white shadow-sm" style={{ background: "var(--accent)" }}>
-              <div className="text-xs font-semibold tracking-[.18em]" style={{ color: "#e8c98d" }}>THE BIG DAYS</div>
-              <h2 className="mt-3 text-3xl font-semibold">23–24 May 2027</h2>
-              <p className="mt-2 text-sm" style={{ color: "#f0dfd4" }}>Coimbatore, Tamil Nadu</p>
-              <div className="my-6 h-px" style={{ background: "rgba(255,255,255,.22)" }} />
-              <div className="flex items-center gap-3 text-sm"><CalendarDays size={18} /> Wedding celebrations</div>
-              <div className="mt-4 flex items-center gap-3 text-sm"><MapPin size={18} /> Venue details to be confirmed</div>
-              <div className="mt-4 text-xs" style={{ color: "#f0dfd4" }}>Two days · One celebration · Both families</div>
-              <div className="mt-7 rounded-xl p-4" style={{ background: "rgba(255,255,255,.08)" }}>
-                <div className="text-xs" style={{ color: "#d7c7ac" }}>CONNECTED WORKSPACE</div>
-                <div className="mt-1 font-semibold">{weddingName}</div>
-              </div>
-            </section>
-          </div>
-
-          <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {[
-              { id: "events", title: "Events & ceremonies", detail: "Ceremony schedule and event details will appear here once configured.", icon: CalendarDays },
-              { id: "accommodation", title: "Accommodation", detail: "Guest stay assignments and rooming details will be managed here.", icon: MapPin },
-              { id: "announcements", title: "Announcements", detail: "Wedding updates shared with guests and family members will appear here.", icon: Heart },
-              { id: "reports", title: "Reports & insights", detail: "Verified guest, RSVP and planning summaries will be available here.", icon: ListChecks },
-            ].map(({ id, title, detail, icon: Icon }) => <article id={id} key={id} className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm" style={{ borderColor: "var(--line)" }}>
-              <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Icon size={19} /></span>
-              <h3 className="mt-4 font-semibold">{title}</h3><p className="mt-2 text-sm leading-6" style={{ color: "var(--muted)" }}>{detail}</p>
-              <span className="mt-4 inline-flex rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "var(--accent-wash)", color: "var(--accent)" }}>Planned module</span>
-            </article>)}
-          </section>
+          {["events", "accommodation", "announcements", "reports"].includes(activeSection) && (
+            <div className="space-y-5">
+              <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Feature workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">{navigation.find((item) => item.id === activeSection)?.label}</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Manage this area independently. Its dedicated tools and workflows can grow here without crowding the Admin overview.</p></div>
+              <section className="rounded-2xl border bg-white p-6 shadow-sm" style={{ borderColor: "var(--line)" }}>
+                <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}>{activeSection === "events" ? <CalendarDays /> : activeSection === "accommodation" ? <MapPin /> : activeSection === "announcements" ? <ClipboardList /> : <ListChecks />}</span><div><h2 className="font-semibold">{navigation.find((item) => item.id === activeSection)?.label} workspace</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>This feature panel is isolated and ready for its management workflows.</p></div></div>
+                <div className="mt-5 rounded-xl p-4 text-sm" style={{ background: "var(--paper)", color: "var(--muted)" }}>No {activeSection} management records or controls have been configured yet.</div>
+              </section>
+            </div>
+          )}
 
           <footer className="mt-6 border-t py-5 text-xs" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
             WeddingOS · Shared wedding workspace for both families
