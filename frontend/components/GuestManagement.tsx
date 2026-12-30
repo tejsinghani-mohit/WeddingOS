@@ -1,0 +1,204 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileUp, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+
+type Guest = {
+  id: string;
+  full_name: string;
+  family_name: string | null;
+  email: string | null;
+  phone: string | null;
+  side: "bride" | "groom" | "both";
+  relationship: string | null;
+  invitation_status: "not_sent" | "sent" | "delivered" | "failed";
+  rsvp_status: "pending" | "accepted" | "declined";
+  plus_one_allowed: boolean;
+  plus_one_count: number;
+  dietary_requirements: string | null;
+  notes: string | null;
+};
+
+type Draft = Omit<Guest, "id">;
+const emptyDraft: Draft = {
+  full_name: "", family_name: "", email: "", phone: "", side: "bride",
+  relationship: "", invitation_status: "not_sent", rsvp_status: "pending",
+  plus_one_allowed: false, plus_one_count: 0, dietary_requirements: "", notes: "",
+};
+
+function csvCell(value: string) {
+  return '"' + value.replaceAll('"', '""') + '"';
+}
+function downloadCsv(rows: Guest[]) {
+  const columns: (keyof Guest)[] = ["full_name", "family_name", "email", "phone", "side", "relationship", "invitation_status", "rsvp_status", "plus_one_allowed", "plus_one_count", "dietary_requirements", "notes"];
+  const csv = [columns.join(","), ...rows.map((row) => columns.map((key) => csvCell(String(row[key] ?? ""))).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  const anchor = document.createElement("a");
+  anchor.href = url; anchor.download = "weddingos-guests.csv"; anchor.click();
+  URL.revokeObjectURL(url);
+}
+function parseCsvLine(line: string): string[] {
+  const values: string[] = []; let value = ""; let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === "," && !quoted) { values.push(value.trim()); value = ""; }
+    else value += ch;
+  }
+  values.push(value.trim()); return values;
+}
+
+export function GuestManagement({ weddingId, role, side }: { weddingId: string; role: string; side: string | null }) {
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [filterSide, setFilterSide] = useState("all");
+  const [filterRsvp, setFilterRsvp] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const canManageBoth = role === "super_admin";
+  const allowedSide = role === "bride_admin" ? "bride" : role === "groom_admin" ? "groom" : null;
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const { data, error: queryError } = await supabase.from("wedding_guests")
+      .select("id,full_name,family_name,email,phone,side,relationship,invitation_status,rsvp_status,plus_one_allowed,plus_one_count,dietary_requirements,notes")
+      .eq("wedding_id", weddingId).order("family_name").order("full_name");
+    if (queryError) setError(queryError.message);
+    else setGuests((data ?? []) as Guest[]);
+    setLoading(false);
+  }, [weddingId]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const visible = useMemo(() => guests.filter((guest) => {
+    const term = search.trim().toLowerCase();
+    const matchesSearch = !term || [guest.full_name, guest.family_name, guest.email, guest.phone].some((v) => v?.toLowerCase().includes(term));
+    return matchesSearch && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
+  }), [guests, search, filterSide, filterRsvp]);
+
+  function openNew() {
+    setEditingId(null);
+    setDraft({ ...emptyDraft, side: (allowedSide ?? "bride") as Draft["side"] });
+    setError(""); setNotice("");
+  }
+  function edit(guest: Guest) {
+    const { id, ...values } = guest;
+    setEditingId(id); setDraft(values); setError(""); setNotice("");
+  }
+  function closeForm() { setEditingId(null); setDraft(emptyDraft); }
+
+  async function save() {
+    if (!draft.full_name.trim()) { setError("Guest name is required."); return; }
+    if (draft.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) { setError("Enter a valid email address."); return; }
+    setSaving(true); setError(""); setNotice("");
+    const payload = {
+      ...draft,
+      full_name: draft.full_name.trim(),
+      family_name: draft.family_name?.trim() || null,
+      email: draft.email?.trim().toLowerCase() || null,
+      phone: draft.phone?.trim() || null,
+      relationship: draft.relationship?.trim() || null,
+      dietary_requirements: draft.dietary_requirements?.trim() || null,
+      notes: draft.notes?.trim() || null,
+      plus_one_count: draft.plus_one_allowed ? Math.max(0, Number(draft.plus_one_count) || 0) : 0,
+    };
+    const result = editingId
+      ? await supabase.from("wedding_guests").update(payload).eq("id", editingId).eq("wedding_id", weddingId)
+      : await supabase.from("wedding_guests").insert({ ...payload, wedding_id: weddingId, created_by: (await supabase.auth.getUser()).data.user?.id });
+    if (result.error) setError(result.error.message);
+    else { closeForm(); setNotice(editingId ? "Guest details updated." : "Guest added to the roster."); await refresh(); }
+    setSaving(false);
+  }
+
+  async function remove(guest: Guest) {
+    if (!window.confirm(`Remove ${guest.full_name} from the guest roster?`)) return;
+    const { error: deleteError } = await supabase.from("wedding_guests").delete().eq("id", guest.id).eq("wedding_id", weddingId);
+    if (deleteError) setError(deleteError.message);
+    else { setNotice("Guest removed."); await refresh(); }
+  }
+
+  async function importCsv(file: File) {
+    setError(""); setNotice("");
+    const lines = (await file.text()).split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2) { setError("CSV must include a header row and at least one guest."); return; }
+    const headers = parseCsvLine(lines[0]).map((v) => v.toLowerCase().replaceAll(" ", "_"));
+    const nameIndex = headers.indexOf("full_name");
+    if (nameIndex < 0) { setError("CSV needs a full_name column. Optional columns: family_name, email, phone, side, relationship."); return; }
+    const records = lines.slice(1).map((line) => {
+      const cells = parseCsvLine(line);
+      const get = (key: string) => cells[headers.indexOf(key)] ?? "";
+      const candidateSide = get("side").toLowerCase();
+      const guestSide = (["bride", "groom", "both"].includes(candidateSide) ? candidateSide : (allowedSide ?? "bride")) as Draft["side"];
+      return {
+        wedding_id: weddingId, created_by: null,
+        full_name: get("full_name").trim(), family_name: get("family_name") || null,
+        email: get("email").trim().toLowerCase() || null, phone: get("phone") || null,
+        side: canManageBoth ? guestSide : (allowedSide ?? "bride"),
+        relationship: get("relationship") || null,
+        invitation_status: "not_sent" as const, rsvp_status: "pending" as const,
+        plus_one_allowed: false, plus_one_count: 0,
+      };
+    }).filter((row) => row.full_name);
+    if (!records.length) { setError("No valid guest names found in the CSV."); return; }
+    const { error: insertError } = await supabase.from("wedding_guests").insert(records);
+    if (insertError) setError(insertError.message);
+    else { setNotice(`Imported ${records.length} guest(s).`); await refresh(); }
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  const count = (status: Guest["rsvp_status"]) => guests.filter((g) => g.rsvp_status === status).length;
+
+  return (
+    <section id="guests" className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}><Users size={15} /> Guest directory</div><h2 className="mt-2 text-xl font-semibold">Guests & families</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Manage the wedding roster independently of guest login accounts.</p></div>
+        <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}><Plus size={16} /> Add guest</button>
+      </div>
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Total guests</div><div className="mt-1 text-2xl font-semibold tabular-nums">{guests.length}</div></div>
+        <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Accepted</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("accepted")}</div></div>
+        <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Pending RSVP</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("pending")}</div></div>
+      </div>
+      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+      {editingId !== null || draft.full_name !== "" ? (
+        <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
+          <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ["full_name", "Full name", true], ["family_name", "Family / group name"], ["email", "Email"], ["phone", "Phone"], ["relationship", "Relationship"], ["dietary_requirements", "Dietary requirements"],
+            ] as const).map(([key, label, required]) => <label key={key} className="text-xs font-medium">{label}{required ? " *" : ""}<input value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>)}
+            <label className="text-xs font-medium">Family side<select value={draft.side} disabled={!canManageBoth} onChange={(e) => setDraft({ ...draft, side: e.target.value as Draft["side"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}>{(canManageBoth ? ["bride", "groom", "both"] : [allowedSide ?? "bride"]).map((v) => <option key={v} value={v}>{v[0].toUpperCase() + v.slice(1)}</option>)}</select></label>
+            <label className="text-xs font-medium">RSVP status<select value={draft.rsvp_status} onChange={(e) => setDraft({ ...draft, rsvp_status: e.target.value as Draft["rsvp_status"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.plus_one_allowed} onChange={(e) => setDraft({ ...draft, plus_one_allowed: e.target.checked, plus_one_count: e.target.checked ? draft.plus_one_count : 0 })} /> Plus-one allowed</label>
+            <label className="text-xs font-medium">Plus-one count<input type="number" min="0" disabled={!draft.plus_one_allowed} value={draft.plus_one_count} onChange={(e) => setDraft({ ...draft, plus_one_count: Number(e.target.value) })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm disabled:opacity-50" style={{ borderColor: "var(--line)" }} /></label>
+            <label className="text-xs font-medium sm:col-span-2">Notes<textarea value={draft.notes ?? ""} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+          </div>
+          <div className="mt-4 flex justify-end gap-2"><button onClick={closeForm} className="rounded-lg border px-4 py-2 text-sm" style={{ borderColor: "var(--line)" }}>Cancel</button><button disabled={saving} onClick={() => void save()} className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--ink)" }}>{saving ? "Saving…" : "Save guest"}</button></div>
+        </div>
+      ) : null}
+      <div className="mt-5 flex flex-wrap gap-2">
+        <label className="relative min-w-[190px] flex-1"><Search size={15} className="absolute left-3 top-3" style={{ color: "var(--muted)" }} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, family, email or phone" className="w-full rounded-lg border py-2.5 pl-9 pr-3 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+        <select value={filterSide} onChange={(e) => setFilterSide(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All sides</option><option value="bride">Bride</option><option value="groom">Groom</option><option value="both">Both</option></select>
+        <select value={filterRsvp} onChange={(e) => setFilterRsvp(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All RSVP</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select>
+        <button onClick={() => downloadCsv(visible)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><Download size={15} /> Export</button>
+        <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><FileUp size={15} /> Import CSV</button>
+        <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importCsv(file); }} />
+      </div>
+      <div className="mt-4 overflow-x-auto rounded-xl border" style={{ borderColor: "var(--line)" }}>
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead style={{ background: "var(--paper)" }}><tr>{["Guest / family", "Side", "Contact", "RSVP", "Actions"].map((v) => <th key={v} className="px-4 py-3 text-xs font-semibold" style={{ color: "var(--muted)" }}>{v}</th>)}</tr></thead>
+          <tbody>{loading ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>Loading guest list…</td></tr> : visible.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>No guests found. Add a guest or import a CSV.</td></tr> : visible.map((guest) => <tr key={guest.id} className="border-t" style={{ borderColor: "var(--line)" }}><td className="px-4 py-3"><div className="font-semibold">{guest.full_name}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.family_name || guest.relationship || "Individual guest"}</div></td><td className="px-4 py-3 capitalize">{guest.side}</td><td className="px-4 py-3"><div>{guest.email || "—"}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.phone || ""}</div></td><td className="px-4 py-3"><span className="rounded-full px-2.5 py-1 text-xs font-medium capitalize" style={{ background: guest.rsvp_status === "accepted" ? "#e8f4ec" : guest.rsvp_status === "declined" ? "#fbecec" : "var(--paper)" }}>{guest.rsvp_status}</span></td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => edit(guest)} className="rounded-md border px-2.5 py-1.5 text-xs" style={{ borderColor: "var(--line)" }}>Edit</button><button onClick={() => void remove(guest)} aria-label={`Delete ${guest.full_name}`} className="rounded-md border p-1.5 text-red-700" style={{ borderColor: "var(--line)" }}><Trash2 size={14} /></button></div></td></tr>)}</tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>Showing {visible.length} of {guests.length} guests. Guest portal accounts are separate and can be linked later.</p>
+    </section>
+  );
+}
