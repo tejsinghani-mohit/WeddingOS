@@ -68,6 +68,7 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState("overview");
+  const [guestDirectoryVersion, setGuestDirectoryVersion] = useState(0);
 
   async function refreshOverview(targetWeddingId = weddingId) {
     if (!targetWeddingId || refreshing) return;
@@ -279,8 +280,8 @@ export default function Dashboard() {
               <div><div className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}>Guest workspace</div><h1 className="mt-2 font-serif text-3xl font-semibold">Guest Management</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>One place to manage guest records, family details, RSVP information and access approvals.</p></div>
               {weddingId && adminRole ? (
                 <>
-                  <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} />
-                  <GuestManagement weddingId={weddingId} role={effectiveRole} />
+                  <ApprovalQueues weddingId={weddingId} role={effectiveRole} side={effectiveSide} onGuestApproved={() => setGuestDirectoryVersion((version) => version + 1)} />
+                  <GuestManagement key={guestDirectoryVersion} weddingId={weddingId} role={effectiveRole} />
                 </>
               ) : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
             </div>
