@@ -150,7 +150,7 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   return (
     <section className="mt-4 rounded-2xl border bg-white p-4 shadow-sm sm:p-5" style={{ borderColor: "var(--line)" }}>
       <h2 className="text-lg font-semibold">Guest registration</h2>
-      <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{wedding ? wedding.name : "Loading wedding workspace…"} · Signed in as {email}</p>
+      <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>{wedding ? wedding.name : "Loading wedding workspace…"} · Signed in as {email}</p>
       <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>Enter your details and choose your family side. An organiser will review your request before your profile is added to the guest directory.</p>
       <div className="mt-3 rounded-2xl border p-3 sm:p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -217,10 +217,10 @@ export function ApprovalQueues({ weddingId, role, side, onGuestApproved }: { wed
 
   function RequestCard({ row, kind }: { row: RequestRow; kind: "admin" | "guest" }) {
     const label = kind === "admin" ? pretty(row.requested_role ?? "") : pretty(row.requested_side ?? "");
-    return <div key={row.id} className="rounded-xl border p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><div className="font-semibold">{row.full_name} {kind === "guest" ? row.family_name ?? "" : ""}</div><div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{row.email}</div><div className="mt-2 text-xs font-medium">{label}</div>
-          {kind === "guest" && <div className="mt-3 grid gap-1 text-xs" style={{ color: "var(--muted)" }}>
+    return <div key={row.id} className="rounded-lg border p-3" style={{ borderColor: "var(--line)" }}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><div className="font-semibold">{row.full_name} {kind === "guest" ? row.family_name ?? "" : ""}</div><div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{row.email}</div><div className="mt-1 text-xs font-medium">{label}</div>
+          {kind === "guest" && <div className="mt-2 grid gap-0.5 text-xs" style={{ color: "var(--muted)" }}>
             {row.phone && <span>Phone: {row.phone}</span>}{row.relationship && <span>Relationship: {row.relationship}</span>}
             {(row.origin_location || row.origin_country) && <span>Location: {[row.origin_location,row.origin_country].filter(Boolean).join(", ")}</span>}
             {row.dietary_requirements && <span>Diet: {row.dietary_requirements}</span>}{row.notes && <span>Notes: {row.notes}</span>}
@@ -231,11 +231,11 @@ export function ApprovalQueues({ weddingId, role, side, onGuestApproved }: { wed
     </div>;
   }
 
-  return <section className="mt-6 mb-6 rounded-2xl border bg-white p-5 shadow-sm sm:mb-8 sm:p-6" style={{ borderColor: "var(--line)" }}>
-    <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Access approvals</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Review access requests for your authorised scope.</p></div><button onClick={() => void refresh()} className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: "var(--line)" }}>Refresh</button></div>
-    <label className="mt-4 block text-xs font-medium">Optional review note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason or instructions" className="mt-2 w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+  return <section className="mt-4 mb-4 rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
+    <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Access approvals</h2><p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>Review access requests for your authorised scope.</p></div><button onClick={() => void refresh()} className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: "var(--line)" }}>Refresh</button></div>
+    <label className="mt-3 block text-xs font-medium">Optional review note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason or instructions" className="mt-1.5 h-9 w-full rounded-lg border px-3 text-xs" style={{ borderColor: "var(--line)" }} /></label>
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {role === "super_admin" && <div className="mt-5"><h3 className="mb-3 text-sm font-semibold">Administrator requests ({visibleAdminRows.length})</h3>{visibleAdminRows.length ? <div className="space-y-3">{visibleAdminRows.map((r) => <RequestCard key={r.id} row={r} kind="admin" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending administrator requests.</p>}</div>}
-    <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--line)" }}><h3 className="mb-3 text-sm font-semibold">Guest requests ({visibleGuestRows.length})</h3>{visibleGuestRows.length ? <div className="space-y-3">{visibleGuestRows.map((r) => <RequestCard key={r.id} row={r} kind="guest" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending guest requests for your side.</p>}</div>
+    {role === "super_admin" && <div className="mt-4"><h3 className="mb-2 text-xs font-semibold">Administrator requests ({visibleAdminRows.length})</h3>{visibleAdminRows.length ? <div className="space-y-2">{visibleAdminRows.map((r) => <RequestCard key={r.id} row={r} kind="admin" />)}</div> : <p className="text-xs" style={{ color: "var(--muted)" }}>No pending administrator requests.</p>}</div>}
+    <div className="mt-4 border-t pt-3" style={{ borderColor: "var(--line)" }}><h3 className="mb-2 text-xs font-semibold">Guest requests ({visibleGuestRows.length})</h3>{visibleGuestRows.length ? <div className="space-y-3">{visibleGuestRows.map((r) => <RequestCard key={r.id} row={r} kind="guest" />)}</div> : <p className="text-sm" style={{ color: "var(--muted)" }}>No pending guest requests for your side.</p>}</div>
   </section>;
 }
