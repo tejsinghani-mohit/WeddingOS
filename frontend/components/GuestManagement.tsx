@@ -296,12 +296,12 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const count = (status: Guest["rsvp_status"]) => visible.filter((g) => g.rsvp_status === status).length;
 
   return (
-    <section id="guests" className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
+    <section id="guests" className="scroll-mt-24 rounded-xl border bg-white p-4 shadow-sm sm:p-5" style={{ borderColor: "var(--line)" }}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--gold-dark)" }}><Users size={15} /> Guest directory</div><h2 className="mt-2 text-xl font-semibold">Guests & families</h2><p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>Manage the wedding roster independently of guest login accounts.</p></div>
         <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}><Plus size={16} /> Add guest</button>
       </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Total guests</div><div className="mt-1 text-2xl font-semibold tabular-nums">{visible.length}</div></div>
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Accepted</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("accepted")}</div></div>
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Pending RSVP</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("pending")}</div></div>
@@ -309,7 +309,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       {formOpen ? (
-        <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
+        <div className="mt-4 rounded-xl border p-3" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
           <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-medium">First Name *<input required value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>
@@ -327,7 +327,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
           <div className="mt-4 flex justify-end gap-2"><button onClick={closeForm} className="rounded-lg border px-4 py-2 text-sm" style={{ borderColor: "var(--line)" }}>Cancel</button><button disabled={saving} onClick={() => void save()} className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--ink)" }}>{saving ? "Saving…" : "Save guest"}</button></div>
         </div>
       ) : null}
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:items-center">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:items-center">
         <label className="relative col-span-2 min-w-0 flex-1 sm:col-span-1 sm:min-w-[150px]"><Search size={15} className="absolute left-3 top-3" style={{ color: "var(--muted)" }} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, family, email or phone" className="w-full rounded-lg border py-2.5 pl-9 pr-3 text-sm" style={{ borderColor: "var(--line)" }} /></label>
         <select aria-label="Filter by family" value={filterFamily} onChange={(e) => setFilterFamily(e.target.value)} className="min-w-0 w-full rounded-lg border px-2 py-2 text-xs sm:w-auto sm:min-w-[105px] sm:text-xs" style={{ borderColor: "var(--line)" }}><option value="all">All families</option>{families.map((family) => <option key={family} value={family}>{family}</option>)}</select>
         <select aria-label="Filter by country" value={filterCountry} onChange={(e) => setFilterCountry(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All countries ({guests.length})</option>{countryCounts.map(([country, count]) => <option key={country} value={country}>{country} ({count})</option>)}</select>
@@ -337,7 +337,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
         <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><FileUp size={15} /> Import CSV</button>
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importCsv(file); }} />
       </div>
-      <div className="mt-4 overflow-x-auto rounded-xl border" style={{ borderColor: "var(--line)" }}>
+      <div className="mt-3 overflow-x-auto rounded-xl border" style={{ borderColor: "var(--line)" }}>
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead style={{ background: "var(--paper)" }}><tr>{["Guest / family", "Side", "Travelling from", "Country", "Contact", "RSVP", "Actions"].map((v) => <th key={v} className="px-4 py-3 text-xs font-semibold" style={{ color: "var(--muted)" }}>{v}</th>)}</tr></thead>
           <tbody>{loading ? <tr><td colSpan={7} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>Loading guest list…</td></tr> : visible.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center" style={{ color: "var(--muted)" }}>No guests found. Add a guest or import a CSV.</td></tr> : visible.map((guest) => <tr key={guest.id} className="border-t" style={{ borderColor: "var(--line)" }}><td className="px-4 py-3"><div className="font-semibold">{guest.full_name}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.family_name || guest.relationship || "Individual guest"}</div></td><td className="px-4 py-3 capitalize">{guest.side}</td><td className="px-4 py-3">{guest.origin_location || "—"}</td><td className="px-4 py-3">{guest.origin_country || "—"}</td><td className="px-4 py-3"><div>{guest.email || "—"}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{guest.phone || ""}</div></td><td className="px-4 py-3"><span className="rounded-full px-2.5 py-1 text-xs font-medium capitalize" style={{ background: guest.rsvp_status === "accepted" ? "#e8f4ec" : guest.rsvp_status === "declined" ? "#fbecec" : "var(--paper)" }}>{guest.rsvp_status}</span></td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => edit(guest)} className="rounded-md border px-2.5 py-1.5 text-xs" style={{ borderColor: "var(--line)" }}>Edit</button><button onClick={() => void remove(guest)} aria-label={`Delete ${guest.full_name}`} className="rounded-md border p-1.5 text-red-700" style={{ borderColor: "var(--line)" }}><Trash2 size={14} /></button></div></td></tr>)}</tbody>
