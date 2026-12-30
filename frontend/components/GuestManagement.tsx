@@ -57,6 +57,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const [formOpen, setFormOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterSide, setFilterSide] = useState("all");
+  const [filterFamily, setFilterFamily] = useState("all");
   const [filterRsvp, setFilterRsvp] = useState("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -78,11 +79,13 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const families = useMemo(() => [...new Set(guests.map((guest) => guest.family_name?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b)), [guests]);
+
   const visible = useMemo(() => guests.filter((guest) => {
     const term = search.trim().toLowerCase();
     const matchesSearch = !term || [guest.full_name, guest.family_name, guest.email, guest.phone].some((v) => v?.toLowerCase().includes(term));
-    return matchesSearch && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
-  }), [guests, search, filterSide, filterRsvp]);
+    return matchesSearch && (filterFamily === "all" || guest.family_name?.trim() === filterFamily) && (filterSide === "all" || guest.side === filterSide) && (filterRsvp === "all" || guest.rsvp_status === filterRsvp);
+  }), [guests, search, filterFamily, filterSide, filterRsvp]);
 
   function openNew() {
     setFormOpen(true);
@@ -157,7 +160,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
     if (fileRef.current) fileRef.current.value = "";
   }
 
-  const count = (status: Guest["rsvp_status"]) => guests.filter((g) => g.rsvp_status === status).length;
+  const count = (status: Guest["rsvp_status"]) => visible.filter((g) => g.rsvp_status === status).length;
 
   return (
     <section id="guests" className="scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm sm:p-6" style={{ borderColor: "var(--line)" }}>
@@ -166,7 +169,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
         <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}><Plus size={16} /> Add guest</button>
       </div>
       <div className="mt-5 grid grid-cols-3 gap-2">
-        <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Total guests</div><div className="mt-1 text-2xl font-semibold tabular-nums">{guests.length}</div></div>
+        <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Total guests</div><div className="mt-1 text-2xl font-semibold tabular-nums">{visible.length}</div></div>
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Accepted</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("accepted")}</div></div>
         <div className="rounded-xl p-3" style={{ background: "var(--paper)" }}><div className="text-xs" style={{ color: "var(--muted)" }}>Pending RSVP</div><div className="mt-1 text-2xl font-semibold tabular-nums">{count("pending")}</div></div>
       </div>
@@ -190,6 +193,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       ) : null}
       <div className="mt-5 flex flex-wrap gap-2">
         <label className="relative min-w-[190px] flex-1"><Search size={15} className="absolute left-3 top-3" style={{ color: "var(--muted)" }} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, family, email or phone" className="w-full rounded-lg border py-2.5 pl-9 pr-3 text-sm" style={{ borderColor: "var(--line)" }} /></label>
+        <select aria-label="Filter by family" value={filterFamily} onChange={(e) => setFilterFamily(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All families</option>{families.map((family) => <option key={family} value={family}>{family}</option>)}</select>
         <select value={filterSide} onChange={(e) => setFilterSide(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All sides</option><option value="bride">Bride</option><option value="groom">Groom</option><option value="both">Both</option></select>
         <select value={filterRsvp} onChange={(e) => setFilterRsvp(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><option value="all">All RSVP</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select>
         <button onClick={() => downloadCsv(visible)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--line)" }}><Download size={15} /> Export</button>
