@@ -57,6 +57,10 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [countries, setCountries] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [cityQuery, setCityQuery] = useState("");
   const [search, setSearch] = useState("");
   const [filterSide, setFilterSide] = useState("all");
   const [filterFamily, setFilterFamily] = useState("all");
@@ -72,7 +76,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   const refresh = useCallback(async () => {
     setLoading(true);
     const { data, error: queryError } = await supabase.from("wedding_guests")
-      .select("id,full_name,family_name,email,phone,side,relationship,invitation_status,rsvp_status,plus_one_allowed,plus_one_count,dietary_requirements,notes")
+      .select("id,full_name,family_name,email,phone,origin_location,origin_country,side,relationship,invitation_status,rsvp_status,plus_one_allowed,plus_one_count,dietary_requirements,notes")
       .eq("wedding_id", weddingId).order("family_name").order("full_name");
     if (queryError) setError(queryError.message);
     else setGuests((data ?? []) as Guest[]);
@@ -80,6 +84,36 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
   }, [weddingId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("https://countriesnow.space/api/v0.1/countries/positions")
+      .then((response) => { if (!response.ok) throw new Error("Country list unavailable"); return response.json(); })
+      .then((result: { data?: { name?: string }[] }) => {
+        if (active) setCountries((result.data ?? []).map((item) => item.name ?? "").filter(Boolean).sort((a, b) => a.localeCompare(b)));
+      })
+      .catch(() => { if (active) setError("Country suggestions are temporarily unavailable. You can still enter a country manually."); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!draft.origin_country) { setCities([]); return; }
+    let active = true;
+    setCitiesLoading(true);
+    fetch("https://countriesnow.space/api/v0.1/countries/cities", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ country: draft.origin_country }),
+    }).then((response) => { if (!response.ok) throw new Error("City list unavailable"); return response.json(); })
+      .then((result: { data?: string[] }) => { if (active) setCities((result.data ?? []).filter(Boolean).sort((a, b) => a.localeCompare(b))); })
+      .catch(() => { if (active) setCities([]); })
+      .finally(() => { if (active) setCitiesLoading(false); });
+    return () => { active = false; };
+  }, [draft.origin_country]);
+
+  const citySuggestions = useMemo(() => {
+    const term = cityQuery.trim().toLowerCase();
+    return (term ? cities.filter((city) => city.toLowerCase().includes(term)) : cities).slice(0, 8);
+  }, [cities, cityQuery]);
 
   const families = useMemo(() => [...new Set(guests.map((guest) => guest.family_name?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b)), [guests]);
 
@@ -93,14 +127,15 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
     setFormOpen(true);
     setEditingId(null);
     setDraft({ ...emptyDraft, side: (allowedSide ?? "bride") as Draft["side"] });
+    setCityQuery("");
     setError(""); setNotice("");
   }
   function edit(guest: Guest) {
     setFormOpen(true);
     const { id, ...values } = guest;
-    setEditingId(id); setDraft(values); setError(""); setNotice("");
+    setEditingId(id); setDraft(values); setCityQuery(values.origin_location ?? ""); setError(""); setNotice("");
   }
-  function closeForm() { setFormOpen(false); setEditingId(null); setDraft(emptyDraft); }
+  function closeForm() { setFormOpen(false); setEditingId(null); setDraft(emptyDraft); setCityQuery(""); }
 
   async function save() {
     if (!draft.full_name.trim()) { setError("Guest name is required."); return; }
@@ -150,6 +185,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
         wedding_id: weddingId, created_by: null,
         full_name: get("full_name").trim(), family_name: get("family_name") || null,
         email: get("email").trim().toLowerCase() || null, phone: get("phone") || null,
+        origin_location: get("origin_location") || null, origin_country: get("origin_country") || null,
         side: canManageBoth ? guestSide : (allowedSide ?? "bride"),
         relationship: get("relationship") || null,
         invitation_status: "not_sent" as const, rsvp_status: "pending" as const,
@@ -184,8 +220,10 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
           <div className="mb-4 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
           <div className="grid gap-3 sm:grid-cols-2">
             {([
-              ["full_name", "Full name", true], ["family_name", "Family / group name"], ["email", "Email"], ["phone", "Phone"], ["origin_location", "Travelling from (city / town)"], ["origin_country", "Country"], ["relationship", "Relationship"], ["dietary_requirements", "Dietary requirements"],
+              ["full_name", "Full name", true], ["family_name", "Family / group name"], ["email", "Email"], ["phone", "Phone"], ["relationship", "Relationship"], ["dietary_requirements", "Dietary requirements"],
             ] as const).map(([key, label, required]) => <label key={key} className="text-xs font-medium">{label}{required ? " *" : ""}<input value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }} /></label>)}
+            <label className="text-xs font-medium">Country<select value={draft.origin_country ?? ""} onChange={(e) => { setDraft({ ...draft, origin_country: e.target.value, origin_location: "" }); setCityQuery(""); }} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}><option value="">Select a country</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}</select></label>
+            <label className="text-xs font-medium">Travelling from (city / town)<input list="weddingos-city-suggestions" value={draft.origin_location ?? ""} onChange={(e) => { setDraft({ ...draft, origin_location: e.target.value }); setCityQuery(e.target.value); }} disabled={!draft.origin_country} placeholder={draft.origin_country ? (citiesLoading ? "Loading cities…" : "Start typing a city") : "Select country first"} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm disabled:opacity-50" style={{ borderColor: "var(--line)" }} /><datalist id="weddingos-city-suggestions">{citySuggestions.map((city) => <option key={city} value={city} />)}</datalist><span className="mt-1 block text-[11px]" style={{ color: "var(--muted)" }}>Suggestions are based on the selected country. You can also enter a city manually.</span></label>
             <label className="text-xs font-medium">Family side<select value={draft.side} disabled={!canManageBoth} onChange={(e) => setDraft({ ...draft, side: e.target.value as Draft["side"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}>{(canManageBoth ? ["bride", "groom", "both"] : [allowedSide ?? "bride"]).map((v) => <option key={v} value={v}>{v[0].toUpperCase() + v.slice(1)}</option>)}</select></label>
             <label className="text-xs font-medium">RSVP status<select value={draft.rsvp_status} onChange={(e) => setDraft({ ...draft, rsvp_status: e.target.value as Draft["rsvp_status"] })} className="mt-1.5 w-full rounded-lg border bg-white px-3 py-2.5 text-sm" style={{ borderColor: "var(--line)" }}><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.plus_one_allowed} onChange={(e) => setDraft({ ...draft, plus_one_allowed: e.target.checked, plus_one_count: e.target.checked ? draft.plus_one_count : 0 })} /> Plus-one allowed</label>
