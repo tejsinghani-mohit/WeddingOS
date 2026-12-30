@@ -8,10 +8,10 @@ create extension if not exists pgtap with schema extensions;
 select plan(12);
 
 -- Deterministic isolated fixtures.
-insert into public.weddings (id, name, location, timezone)
+insert into public.weddings (id, name, location, start_date, end_date, timezone)
 values
-  ('f1000000-0000-4000-8000-000000000001', 'RLS test wedding A', 'Local test', 'Asia/Kolkata'),
-  ('f1000000-0000-4000-8000-000000000002', 'RLS test wedding B', 'Local test', 'Asia/Kolkata');
+  ('f1000000-0000-4000-8000-000000000001', 'RLS test wedding A', 'Local test', '2027-05-23 00:00:00+05:30', '2027-05-24 23:59:59+05:30', 'Asia/Kolkata'),
+  ('f1000000-0000-4000-8000-000000000002', 'RLS test wedding B', 'Local test', '2027-06-01 00:00:00+05:30', '2027-06-02 23:59:59+05:30', 'Asia/Kolkata');
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -19,11 +19,11 @@ values
   ('f2000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'rls-groom@example.test', '', now(), '{"provider":"email","providers":["email"]}', '{}'),
   ('f2000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated', 'rls-super@example.test', '', now(), '{"provider":"email","providers":["email"]}', '{}');
 
-insert into public.users (id, email, full_name, wedding_id, role, is_active)
+insert into public.users (id, email, full_name, wedding_id, role, side, is_active)
 values
-  ('f2000000-0000-4000-8000-000000000001', 'rls-bride@example.test', 'RLS Bride', 'f1000000-0000-4000-8000-000000000001', 'bride_admin', true),
-  ('f2000000-0000-4000-8000-000000000002', 'rls-groom@example.test', 'RLS Groom', 'f1000000-0000-4000-8000-000000000001', 'groom_admin', true),
-  ('f2000000-0000-4000-8000-000000000003', 'rls-super@example.test', 'RLS Super', 'f1000000-0000-4000-8000-000000000001', 'super_admin', true);
+  ('f2000000-0000-4000-8000-000000000001', 'rls-bride@example.test', 'RLS Bride', 'f1000000-0000-4000-8000-000000000001', 'bride_admin', 'bride', true),
+  ('f2000000-0000-4000-8000-000000000002', 'rls-groom@example.test', 'RLS Groom', 'f1000000-0000-4000-8000-000000000001', 'groom_admin', 'groom', true),
+  ('f2000000-0000-4000-8000-000000000003', 'rls-super@example.test', 'RLS Super', 'f1000000-0000-4000-8000-000000000001', 'super_admin', null, true);
 
 insert into public.wedding_guests (id, wedding_id, full_name, side, created_by)
 values
