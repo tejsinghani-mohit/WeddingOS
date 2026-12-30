@@ -50,7 +50,7 @@ function parseCsvLine(line: string): string[] {
   values.push(value.trim()); return values;
 }
 
-export function GuestManagement({ weddingId, role, side }: { weddingId: string; role: string; side: string | null }) {
+export function GuestManagement({ weddingId, role }: { weddingId: string; role: string }) {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
