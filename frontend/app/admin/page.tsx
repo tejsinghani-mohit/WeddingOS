@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { ApprovalQueues } from "@/components/AccessRequests";
 import { PortalSwitcher } from "@/components/PortalSwitcher";
 import { InviteUsers } from "@/components/InviteUsers";
+import { GuestManagement } from "@/components/GuestManagement";
 
 type Profile = {
   id: string;
@@ -27,6 +28,7 @@ type Metrics = {
 const navigation = [
   { label: "Overview", href: "#overview", icon: LayoutDashboard },
   { label: "Guests & approvals", href: "#approvals", icon: Users },
+  { label: "Guest directory", href: "#guests", icon: Users },
   { label: "Family & wedding", href: "#wedding", icon: Heart },
   { label: "Events", href: "#events", icon: CalendarDays },
   { label: "Accommodation", href: "#accommodation", icon: MapPin },
