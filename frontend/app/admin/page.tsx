@@ -226,22 +226,6 @@ export default function Dashboard() {
                 <MetricCard label="Days left" value={String(daysToWedding)} note="First wedding day · 23 May 2027" icon={CalendarDays} />
               </div>
               {weddingId && adminRole && <InviteUsers weddingId={weddingId} role={adminRole} side={adminSide} />}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[
-                  { id: "guests", title: "Guest Management", detail: "Manage the guest directory, family details, RSVP and access approvals.", value: metrics.guests === null ? "—" : String(metrics.guests), unit: "guests in directory", icon: Users },
-                  { id: "events", title: "Events", detail: "Ceremonies, event timings and schedules.", value: "Workspace", unit: "event planning", icon: CalendarDays },
-                  { id: "accommodation", title: "Accommodation", detail: "Hotels, room allocations and guest stays.", value: "Workspace", unit: "stay coordination", icon: MapPin },
-                  { id: "announcements", title: "Announcements", detail: "Updates and important communication.", value: "Workspace", unit: "communications", icon: ClipboardList },
-                  { id: "reports", title: "Reports", detail: "Guest, RSVP and planning insights.", value: "Workspace", unit: "reports and insights", icon: ListChecks },
-                  { id: "wedding", title: "Family & wedding", detail: "Wedding details and shared family workspace.", value: "23–24 May 2027", unit: "Coimbatore, Tamil Nadu", icon: Heart },
-                ].map(({ id, title, detail, value, unit, icon: Icon }) => (
-                  <button key={id} type="button" onClick={() => setActiveSection(id)} className="rounded-xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" style={{ borderColor: "var(--line)" }}>
-                    <div className="flex items-start justify-between gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><Icon size={19} /></span><span className="text-xs font-semibold" style={{ color: "var(--gold-dark)" }}>Open workspace →</span></div>
-                    <h2 className="mt-3 font-semibold">{title}</h2><p className="mt-1 text-sm leading-5" style={{ color: "var(--muted)" }}>{detail}</p>
-                    <div className="mt-3 text-xl font-semibold">{value}</div><div className="text-xs" style={{ color: "var(--muted)" }}>{unit}</div>
-                  </button>
-                ))}
-              </div>
               <section className="rounded-xl border bg-white p-4 shadow-sm" style={{ borderColor: "var(--line)" }}>
                 <div className="flex items-center gap-2"><ClipboardList size={18} style={{ color: "var(--gold-dark)" }} /><h2 className="font-semibold">Administrator checklist</h2></div>
                 <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>High-level coordination items for the organising team.</p>
