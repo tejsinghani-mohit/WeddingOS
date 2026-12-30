@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type WeddingInfo = { id: string; name: string };
@@ -25,6 +25,15 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   const [relationship, setRelationship] = useState("");
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
+  const [countries, setCountries] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [countryMenuOpen, setCountryMenuOpen] = useState(false);
+  const [cityMenuOpen, setCityMenuOpen] = useState(false);
+  const [countryActiveIndex, setCountryActiveIndex] = useState(0);
+  const [cityActiveIndex, setCityActiveIndex] = useState(0);
+  const countryFieldRef = useRef<HTMLDivElement>(null);
+  const cityFieldRef = useRef<HTMLDivElement>(null);
   const [diet, setDiet] = useState("Veg");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,6 +52,75 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
   }
 
   useEffect(() => { void refresh(); }, [userId]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("https://countriesnow.space/api/v0.1/countries/positions")
+      .then((response) => { if (!response.ok) throw new Error("Country list unavailable"); return response.json(); })
+      .then((result: { data?: { name?: string }[] }) => {
+        if (active) setCountries((result.data ?? []).map((item) => item.name ?? "").filter(Boolean).sort((a, b) => a.localeCompare(b)));
+      })
+      .catch(() => { if (active) setError("Country suggestions are temporarily unavailable. You can still enter a country manually."); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!country) { setCities([]); return; }
+    let active = true;
+    setCitiesLoading(true);
+    fetch("https://countriesnow.space/api/v0.1/countries/cities", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ country }),
+    }).then((response) => { if (!response.ok) throw new Error("City list unavailable"); return response.json(); })
+      .then((result: { data?: string[] }) => { if (active) setCities((result.data ?? []).filter(Boolean).sort((a, b) => a.localeCompare(b))); })
+      .catch(() => { if (active) setCities([]); })
+      .finally(() => { if (active) setCitiesLoading(false); });
+    return () => { active = false; };
+  }, [country]);
+
+  useEffect(() => {
+    function closeMenus(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!countryFieldRef.current?.contains(target)) setCountryMenuOpen(false);
+      if (!cityFieldRef.current?.contains(target)) setCityMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeMenus);
+    return () => document.removeEventListener("pointerdown", closeMenus);
+  }, []);
+
+  const countryAliases: Record<string, string> = { uae: "United Arab Emirates", usa: "United States", uk: "United Kingdom" };
+  const countrySuggestions = useMemo(() => {
+    const term = country.trim().toLowerCase();
+    if (!term) return [];
+    const matches = countries.filter((item) => item.toLowerCase().includes(term));
+    const alias = countryAliases[term];
+    if (alias && countries.includes(alias) && !matches.includes(alias)) matches.unshift(alias);
+    return matches.slice(0, 10);
+  }, [countries, country]);
+  const citySuggestions = useMemo(() => {
+    const term = city.trim().toLowerCase();
+    return (term ? cities.filter((item) => item.toLowerCase().includes(term)) : cities).slice(0, 8);
+  }, [cities, city]);
+
+  function handleCountryKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault(); setCityMenuOpen(false); setCountryMenuOpen(true);
+      setCountryActiveIndex((index) => event.key === "ArrowDown" ? Math.min(index + 1, Math.max(0, countrySuggestions.length - 1)) : Math.max(index - 1, 0));
+    } else if (event.key === "Enter" && countryMenuOpen) {
+      event.preventDefault(); const selected = countrySuggestions[countryActiveIndex];
+      if (selected) { setCountry(selected); setCity(""); setCountryMenuOpen(false); }
+    } else if (event.key === "Escape") setCountryMenuOpen(false);
+  }
+
+  function handleCityKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault(); setCountryMenuOpen(false); setCityMenuOpen(true);
+      setCityActiveIndex((index) => event.key === "ArrowDown" ? Math.min(index + 1, Math.max(0, citySuggestions.length - 1)) : Math.max(index - 1, 0));
+    } else if (event.key === "Enter" && cityMenuOpen) {
+      event.preventDefault(); const selected = citySuggestions[cityActiveIndex];
+      if (selected) { setCity(selected); setCityMenuOpen(false); }
+    } else if (event.key === "Escape") setCityMenuOpen(false);
+  }
 
   async function submitRequest() {
     if (!wedding) { setError("Wedding workspace could not be found. Contact the super-admin."); return; }
@@ -79,8 +157,8 @@ export function AccessRequestPanel({ userId, email, fullName }: { userId: string
           <label className="text-sm font-medium sm:col-span-2">Email address<input readOnly value={email} className={inputClass+" bg-slate-50"} style={inputStyle} /></label>
           <label className="text-sm font-medium">Phone number<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} style={inputStyle} /></label>
           <label className="text-sm font-medium">Relationship to the couple<input value={relationship} onChange={(e) => setRelationship(e.target.value)} placeholder="e.g. Cousin, Friend" className={inputClass} style={inputStyle} /></label>
-          <label className="text-sm font-medium">Country<input required value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Country" className={inputClass} style={inputStyle} /></label>
-          <label className="text-sm font-medium">City / town<input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City or town" className={inputClass} style={inputStyle} /></label>
+          <div ref={countryFieldRef} className="relative text-sm font-medium"><label htmlFor="guest-registration-country">Country</label><input required id="guest-registration-country" value={country} onFocus={() => { setCityMenuOpen(false); setCountryMenuOpen(true); }} onKeyDown={handleCountryKeyDown} onChange={(e) => { setCountry(e.target.value); setCountryActiveIndex(0); setCity(""); setCountryMenuOpen(true); }} placeholder="Start typing a country (e.g. Ind)" className={inputClass} style={inputStyle} />{countryMenuOpen && country.trim() && <div className="absolute left-0 right-0 top-full z-40 mt-0.5 max-h-52 overflow-y-auto rounded-xl border py-1 shadow-xl" style={{ borderColor: "rgba(255,255,255,.28)", background: "rgba(112,111,108,.96)", color: "#fff", backdropFilter: "blur(12px)" }} role="listbox" aria-label="Matching countries">{countrySuggestions.length ? countrySuggestions.map((item, index) => <button type="button" key={item} role="option" aria-selected={country === item} ref={(element) => { if (index === countryActiveIndex) element?.scrollIntoView({ block: "nearest" }); }} onClick={() => { setCountry(item); setCity(""); setCountryMenuOpen(false); }} className={`block w-full px-3 py-0.5 text-left text-[13px] leading-5 ${index === countryActiveIndex ? "bg-[#0d6efd] text-white" : "text-white hover:bg-white/15"}`}>{item}</button>) : <p className="px-3 py-1 text-[13px] leading-5 text-white/80">No matching countries</p>}</div>}<span className="mt-1 block text-[11px]" style={{ color: "var(--muted)" }}>Type to search countries.</span></div>
+          <div ref={cityFieldRef} className="relative text-sm font-medium"><label htmlFor="guest-registration-city">City / town</label><input required id="guest-registration-city" value={city} onFocus={() => { setCountryMenuOpen(false); if (country) setCityMenuOpen(true); setCityActiveIndex(0); }} onKeyDown={handleCityKeyDown} onChange={(e) => { setCity(e.target.value); setCityActiveIndex(0); setCityMenuOpen(true); }} disabled={!countries.includes(country)} placeholder={country ? (citiesLoading ? "Loading cities…" : "Start typing a city") : "Select country first"} className={inputClass+" disabled:opacity-50"} style={inputStyle} />{cityMenuOpen && country && city.trim() && <div className="absolute left-0 right-0 top-full z-40 mt-0.5 max-h-52 overflow-y-auto rounded-xl border py-1 shadow-xl" style={{ borderColor: "rgba(255,255,255,.28)", background: "rgba(112,111,108,.96)", color: "#fff", backdropFilter: "blur(12px)" }} role="listbox" aria-label="Matching cities">{citySuggestions.length ? citySuggestions.map((item, index) => <button type="button" key={item} role="option" aria-selected={city === item} ref={(element) => { if (index === cityActiveIndex) element?.scrollIntoView({ block: "nearest" }); }} onClick={() => { setCity(item); setCityMenuOpen(false); }} className={`block w-full px-3 py-0.5 text-left text-[13px] leading-5 ${index === cityActiveIndex ? "bg-[#0d6efd] text-white" : "text-white hover:bg-white/15"}`}>{item}</button>) : <p className="px-3 py-1 text-[13px] leading-5 text-white/80">{citiesLoading ? "Loading cities…" : "No matching cities"}</p>}</div>}<span className="mt-1 block text-[11px]" style={{ color: "var(--muted)" }}>You can also enter a city manually.</span></div>
           <label className="text-sm font-medium">Dietary preference<select value={diet} onChange={(e) => setDiet(e.target.value)} className={inputClass} style={inputStyle}><option>Veg</option><option>Non-veg</option><option>Other / Prefer to specify</option></select></label>
         </div>
         <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--line)" }}>
