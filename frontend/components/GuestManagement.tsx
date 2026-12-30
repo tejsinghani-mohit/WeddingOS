@@ -125,10 +125,21 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
     return () => { active = false; };
   }, [draft.origin_country]);
 
+  const countryAliases: Record<string, string> = {
+    uae: "United Arab Emirates",
+    usa: "United States",
+    uk: "United Kingdom",
+  };
+
   const countrySuggestions = useMemo(() => {
     const term = countryQuery.trim().toLowerCase();
     if (term.length < 1) return [];
-    return countries.filter((country) => country.toLowerCase().includes(term)).slice(0, 10);
+    const matches = countries.filter((country) => country.toLowerCase().includes(term));
+    const aliasMatch = countryAliases[term];
+    if (aliasMatch && countries.includes(aliasMatch) && !matches.includes(aliasMatch)) {
+      matches.unshift(aliasMatch);
+    }
+    return matches.slice(0, 10);
   }, [countries, countryQuery]);
 
   const citySuggestions = useMemo(() => {
