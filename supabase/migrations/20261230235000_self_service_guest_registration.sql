@@ -45,6 +45,9 @@ begin
   if nullif(trim(applicant_family_name), '') is null then raise exception 'Last name is required'; end if;
   if nullif(trim(applicant_country), '') is null then raise exception 'Country is required'; end if;
   if nullif(trim(applicant_city), '') is null then raise exception 'City or town is required'; end if;
+  if exists (select 1 from public.guest_access_requests r where r.wedding_id = target_wedding_id and r.auth_user_id = auth.uid() and r.status = 'pending') then
+    raise exception 'You already have a pending guest access request';
+  end if;
 
   insert into public.guest_access_requests
     (wedding_id, auth_user_id, email, full_name, requested_side, family_name, phone, relationship, origin_country, origin_location, dietary_requirements, notes)
