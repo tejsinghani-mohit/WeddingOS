@@ -311,7 +311,7 @@ export function GuestManagement({ weddingId, role }: { weddingId: string; role: 
       {formOpen ? (
         <div className="mt-4 rounded-xl border p-3" style={{ borderColor: "var(--line)", background: "var(--paper)" }}>
           <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">{editingId ? "Edit guest" : "Add a guest"}</h3><button onClick={closeForm} aria-label="Close form"><X size={18} /></button></div>
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-medium">First Name *<input required value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-xs" style={{ borderColor: "var(--line)" }} /></label>
             <label className="text-xs font-medium">Family (Last) Name *<input required value={draft.family_name ?? ""} onChange={(e) => setDraft({ ...draft, family_name: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-xs" style={{ borderColor: "var(--line)" }} /></label>
             <label className="text-xs font-medium">Email<input type="email" value={draft.email ?? ""} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-xs" style={{ borderColor: "var(--line)" }} /></label>
