@@ -137,6 +137,7 @@ create index if not exists wedding_guests_wedding_side_idx on public.wedding_gue
 create index if not exists wedding_guests_wedding_family_idx on public.wedding_guests(wedding_id, family_name);
 create index if not exists wedding_guests_wedding_rsvp_idx on public.wedding_guests(wedding_id, rsvp_status);
 create index if not exists wedding_guests_linked_guest_user_idx on public.wedding_guests(linked_guest_user_id);
+create index if not exists wedding_guests_created_by_idx on public.wedding_guests(created_by);
 create unique index if not exists wedding_guests_wedding_email_unique
   on public.wedding_guests(wedding_id, lower(email))
   where email is not null;
