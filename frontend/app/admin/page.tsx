@@ -56,6 +56,7 @@ function MetricCard({ label, value, note, icon: Icon }: {
 export default function Dashboard() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
+  const [currentUserId, setCurrentUserId] = useState("");
   const [role, setRole] = useState("Administrator");
   const [weddingName, setWeddingName] = useState("Wedding workspace");
   const [weddingId, setWeddingId] = useState("");
@@ -111,6 +112,7 @@ export default function Dashboard() {
         return;
       }
       if (!alive) return;
+      setCurrentUserId(session.user.id);
 
       const metadata = session.user.user_metadata ?? {};
       const authDisplayName =
@@ -290,7 +292,7 @@ export default function Dashboard() {
           )}
 
           {activeSection === "super-admins" && adminRole === "super_admin" && weddingId && (
-            <SuperAdminManagement weddingId={weddingId} currentUserId={(awaitCurrentUserId)} />
+            <SuperAdminManagement weddingId={weddingId} currentUserId={currentUserId} />
           )}
 
           {activeSection === "wedding" && (
