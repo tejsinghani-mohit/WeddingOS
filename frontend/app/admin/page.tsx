@@ -8,6 +8,7 @@ import { ApprovalQueues } from "@/components/AccessRequests";
 import { PortalSwitcher } from "@/components/PortalSwitcher";
 import { InviteUsers } from "@/components/InviteUsers";
 import { GuestManagement } from "@/components/GuestManagement";
+import { SuperAdminManagement } from "@/components/SuperAdminManagement";
 
 type Profile = {
   id: string;
@@ -34,6 +35,7 @@ const navigation = [
   { id: "accommodation", label: "Accommodation", icon: MapPin },
   { id: "announcements", label: "Announcements", icon: ClipboardList },
   { id: "reports", label: "Reports", icon: ListChecks },
+  { id: "super-admins", label: "Super Admins", icon: ShieldCheck },
 ];
 
 function MetricCard({ label, value, note, icon: Icon }: {
@@ -207,7 +209,7 @@ export default function Dashboard() {
             <div className="mt-1 text-xs capitalize" style={{ color: "var(--gold-dark)" }}>{role}</div>
           </div>
           <nav aria-label="Admin sections" className="grid grid-cols-2 gap-1.5 rounded-2xl border bg-white p-2 text-sm shadow-sm lg:grid-cols-1" style={{ borderColor: "var(--line)" }}>
-            {navigation.map(({ id, label, icon: Icon }) => {
+            {navigation.filter(({ id }) => id !== "super-admins" || adminRole === "super_admin").map(({ id, label, icon: Icon }) => {
               const selected = activeSection === id;
               return (
                 <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => setActiveSection(id)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors duration-200 hover:bg-amber-50 focus-visible:bg-amber-50" style={{ background: selected ? "var(--accent-wash)" : "transparent", color: selected ? "var(--accent)" : "var(--muted)", fontWeight: selected ? 650 : 500, boxShadow: selected ? "inset 3px 0 0 var(--gold)" : "none" }}>
@@ -285,6 +287,10 @@ export default function Dashboard() {
                 </>
               ) : <p className="text-sm" style={{ color: "var(--muted)" }}>Wedding workspace is not available.</p>}
             </div>
+          )}
+
+          {activeSection === "super-admins" && adminRole === "super_admin" && weddingId && (
+            <SuperAdminManagement weddingId={weddingId} currentUserId={(awaitCurrentUserId)} />
           )}
 
           {activeSection === "wedding" && (
