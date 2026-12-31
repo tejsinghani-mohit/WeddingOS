@@ -46,8 +46,20 @@ export function SuperAdminManagement({ weddingId, currentUserId }: { weddingId: 
         body: { ...body, wedding_id: weddingId },
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (invokeError) throw new Error(invokeError.message);
+      // Supabase may return the function's JSON error body alongside FunctionsHttpError.
+      // Prefer that actionable server message over the generic non-2xx wrapper.
       if (data?.error) throw new Error(data.error);
+      if (invokeError) {
+        let detail = invokeError.message;
+        const context = (invokeError as { context?: Response }).context;
+        if (context && typeof context.json === "function") {
+          try {
+            const payload = await context.clone().json() as { error?: string; message?: string };
+            detail = payload.error ?? payload.message ?? detail;
+          } catch { /* retain the SDK message when no JSON body is available */ }
+        }
+        throw new Error(detail);
+      }
       setNotice(data?.message ?? "Admin account updated.");
       await load();
       return true;
