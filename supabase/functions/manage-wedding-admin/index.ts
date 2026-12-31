@@ -75,11 +75,9 @@ Deno.serve(async (req) => {
         .eq("wedding_id", weddingId).eq("role", "super_admin").eq("is_active", true);
       if ((count ?? 0) <= 1) return json({ error: "The last active Super Admin cannot be deleted." }, 409);
     }
-    await admin.from("users").delete().eq("id", targetId).eq("wedding_id", weddingId);
     const { error } = await admin.auth.admin.deleteUser(targetId);
-    if (error) {
-      return json({ error: `Profile was removed, but Auth deletion failed: ${error.message}. Please retry or contact support.` }, 500);
-    }
+    if (error) return json({ error: `Could not delete the Auth account: ${error.message}` }, 500);
+    // The users profile is removed by its ON DELETE CASCADE foreign key.
     await audit("admin_deleted", targetId, { email: target.email, role: target.role });
     return json({ success: true, message: "Admin account permanently deleted." });
   }
