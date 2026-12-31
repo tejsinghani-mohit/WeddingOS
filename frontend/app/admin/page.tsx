@@ -35,7 +35,7 @@ const navigation = [
   { id: "accommodation", label: "Accommodation", icon: MapPin },
   { id: "announcements", label: "Announcements", icon: ClipboardList },
   { id: "reports", label: "Reports", icon: ListChecks },
-  { id: "super-admins", label: "Super Admins", icon: ShieldCheck },
+  { id: "super-admins", label: "Admin Management", icon: ShieldCheck },
 ];
 
 function MetricCard({ label, value, note, icon: Icon }: {
