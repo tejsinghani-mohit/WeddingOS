@@ -9,7 +9,6 @@ type AdminSide = "bride" | "groom" | "both";
 type Admin = { id: string; full_name: string; email: string; role: AdminRole; side: AdminSide | null; is_active: boolean };
 type Draft = { full_name: string; email: string; role: AdminRole; side: AdminSide; is_active: boolean };
 const blank: Draft = { full_name: "", email: "", role: "bride_admin", side: "bride", is_active: true };
-const roleLabel = (role: AdminRole) => role === "super_admin" ? "Super Admin" : role === "bride_admin" ? "Bride Admin" : "Groom Admin";
 
 export function SuperAdminManagement({ weddingId, currentUserId }: { weddingId: string; currentUserId: string }) {
   const [admins, setAdmins] = useState<Admin[]>([]);
@@ -88,7 +87,7 @@ export function SuperAdminManagement({ weddingId, currentUserId }: { weddingId: 
           <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>View and manage every administrator account in this wedding workspace.</p></div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-medium disabled:opacity-60" style={{ borderColor: "var(--line)" }}><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh</button>
-          <button type="button" onClick={() => { setAdding((v) => !v); setError(""); setNotice(""); }} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: "var(--ink)" }}>{adding ? <X size={14}/> : <Plus size={14}/ >}{adding ? "Close" : "Add admin"}</button>
+          <button type="button" onClick={() => { setAdding((v) => !v); setError(""); setNotice(""); }} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{ background: "var(--ink)" }}>{adding ? <X size={14}/> : <Plus size={14} />}{adding ? "Close" : "Add admin"}</button>
         </div>
       </div>
       <div className="rounded-xl border bg-white p-4 text-sm" style={{ borderColor: "var(--line)" }}>
