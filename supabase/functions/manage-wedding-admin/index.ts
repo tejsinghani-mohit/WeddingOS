@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const fullName = String(body.full_name ?? "").trim();
     const role = body.role;
     const side = body.side;
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || !fullName || fullName.length > 120 ||
+    if (!(email.includes("@") && email.lastIndexOf(".") > email.indexOf("@") + 1) || !fullName || fullName.length > 120 ||
       !["super_admin", "bride_admin", "groom_admin"].includes(role) ||
       !["bride", "groom", "both"].includes(side)) return json({ error: "Enter valid admin details, role and side." }, 400);
 
