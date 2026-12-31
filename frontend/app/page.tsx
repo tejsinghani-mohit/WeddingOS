@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { APP_BASE_PATH } from "@/lib/config";
 import { AccessRequestPanel } from "@/components/AccessRequests";
 
-type View = "checking" | "signed_out" | "admin" | "request" | "error";
+type View = "checking" | "signed_out" | "admin" | "request" | "error" | "inactive";
 
 export default function HomePage() {
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function HomePage() {
       .select("full_name,role,side,is_active").eq("id", id).maybeSingle();
     if (adminError) { setView("error"); setError(adminError.message); return; }
     if (admin) {
-      if (!admin.is_active) { setView("error"); setError("This administrator account is inactive. Contact the super-admin."); return; }
+      if (!admin.is_active) { setView("inactive"); setError(""); return; }
       setFullName(admin.full_name || authName);
       setAdminRole(admin.role);
       setAdminSide(admin.side ?? null);
@@ -139,7 +139,7 @@ export default function HomePage() {
     </main>
   );
 
-  if (view === "request" && userId) return (
+  if (view === "inactive") return (\n    <main className="grid min-h-screen place-items-center px-5 py-10">\n      <section className="w-full max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm" style={{ borderColor: "var(--line)" }}>\n        <div className="mx-auto grid h-12 w-12 place-items-center rounded-full" style={{ background: "var(--soft)", color: "var(--gold-dark)" }}><LockKeyhole size={22} /></div>\n        <h1 className="mt-5 font-serif text-2xl font-semibold" style={{ color: "var(--ink)" }}>Account deactivated</h1>\n        <p className="mt-3 text-sm leading-6" style={{ color: "var(--muted)" }}>This administrator account is currently inactive and cannot access WeddingOS. Please contact a wedding Super Admin if you believe this is a mistake.</p>\n        <button onClick={signOut} className="mt-6 rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--ink)" }}>Sign out</button>\n      </section>\n    </main>\n  );\n\n  if (view === "request" && userId) return (
     <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-3xl">
       <div className="flex items-center justify-between"><div className="flex items-center gap-3"><Heart style={{ color: "var(--gold)" }} /><span className="font-semibold">WeddingOS</span></div><button onClick={signOut} className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm"><LogOut size={15} /> Sign out</button></div>
       <div className="mt-12"><h1 className="text-3xl font-semibold">Your account is not yet approved</h1><p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Choose which family side you belong to. The relevant wedding administrator will review your request.</p>
