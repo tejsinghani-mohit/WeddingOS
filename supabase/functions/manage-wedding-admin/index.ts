@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
   const role = body.role;
   const side = body.side;
   const isActive = body.is_active;
-  if (!fullName || fullName.length > 120 || !/^\\S+@\\S+\\.\\S+$/.test(email) ||
+  if (!fullName || fullName.length > 120 || !(email.includes("@") && email.lastIndexOf(".") > email.indexOf("@") + 1) ||
     !["super_admin", "bride_admin", "groom_admin"].includes(role) ||
     !["bride", "groom", "both"].includes(side) || typeof isActive !== "boolean") {
     return json({ error: "Enter valid name, email, role, side and status." }, 400);
