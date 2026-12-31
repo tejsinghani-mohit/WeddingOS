@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: "Authentication required" }, 401);
 
   const callerClient = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
-  const { data: { user: caller }, error: authError } = await callerClient.auth.getUser();
+  const { data: { user: caller }, error: authError } = await callerClient.auth.getUser(token);
   if (authError || !caller) return json({ error: "Invalid or expired session" }, 401);
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
